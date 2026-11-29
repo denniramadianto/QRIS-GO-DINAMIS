@@ -14,23 +14,32 @@ import (
 	"github.com/denniramadianto/qris-go-dinamis/internal/web"
 )
 
-var menuItems = []string{
-	"Baca QRIS Baru      — tempel payload / file gambar",
-	"Buat QRIS Dinamis   — nominal + fee, jadi QR baru",
-	"QRIS Tersimpan      — pakai lagi / cari / hapus",
-	"Cetak / Standee     — A5 / A6 / stiker, export PDF",
-	"Export / Import     — backup 1 file JSON",
-	"Jalankan Web Lokal  — buka localhost:8080 di HP",
+// Label menu dibuat PENDEK saja (tanpa deskripsi) supaya muat di layar
+// HP portrait yang sempit. Deskripsi singkat (maks ~40 karakter) ada di
+// menuDescs dan hanya tampil 1 baris untuk item yang sedang dipilih.
+var menuLabels = []string{
+	"Baca QRIS Baru",
+	"Buat QRIS Dinamis",
+	"QRIS Tersimpan",
+	"Cetak / Standee",
+	"Export / Import",
+	"Web Lokal",
 	"Keluar",
+}
+
+var menuDescs = []string{
+	"tempel payload / file gambar",
+	"nominal + fee, jadi QR baru",
+	"pakai lagi / cari / hapus",
+	"A5 / A6 / stiker, export PDF",
+	"backup 1 file JSON",
+	"buka localhost:8080 di HP",
+	"",
 }
 
 // RunMenu is the interactive menu (the main way to use the CLI).
 func (c *CLI) RunMenu() int {
-	fmt.Print("╔═══════════════════════════════════════════════════════════╗\n")
-	fmt.Print("║ QRIS-GO-DINAMIS  •  CLI v1.0  •  Go                      ║\n")
-	fmt.Print("║ Static → Dynamic  •  web: localhost:8080                ║\n")
-	fmt.Print("║ Termux / Windows / Linux / Mac                          ║\n")
-	fmt.Print("╚═══════════════════════════════════════════════════════════╝\n")
+	printHeader()
 	for {
 		choice, err := c.selectMenu()
 		if err != nil {
@@ -49,7 +58,7 @@ func (c *CLI) RunMenu() int {
 		case 4:
 			c.menuExportImport()
 		case 5:
-			fmt.Println("\nWeb jalan di http://localhost:8080 — tekan Ctrl+C untuk kembali ke menu.")
+			say("Web jalan di http://localhost:8080 — tekan Ctrl+C untuk kembali ke menu.")
 			_ = web.Serve(8080)
 			fmt.Println("Kembali ke menu.")
 		case 6:
@@ -60,21 +69,64 @@ func (c *CLI) RunMenu() int {
 	}
 }
 
+// menuLineW merangkai satu baris menu pendek dan memotongnya ke lebar w
+// supaya tidak pernah wrap di tengah kata. menuLine memakai lebar terminal.
+func menuLineW(sel bool, i int, w int) string {
+	mark := "    "
+	if sel {
+		mark = "  > "
+	}
+	return trunc(mark+strconv.Itoa(i+1)+". "+menuLabels[i], w)
+}
+
+func menuLine(sel bool, i int) string { return menuLineW(sel, i, termWidth()) }
+
+// menuDraw menggambar menu pendek + 1 baris deskripsi item terpilih.
+func menuDraw(sel int) {
+	w := termWidth()
+	fmt.Println(trunc("QRIS-GO-DINAMIS", w))
+	for i := range menuLabels {
+		fmt.Println(menuLineW(i == sel, i, w))
+	}
+	if d := menuDescs[sel]; d != "" {
+		fmt.Println(trunc("    "+d, w))
+	}
+	fmt.Println(trunc("↑↓ pilih • Enter buka", w))
+	fmt.Println(trunc("1-7 loncat • q keluar", w))
+}
+
+// menuText mengembalikan seluruh tampilan menu (tanpa escape/clear)
+// untuk lebar w — dipakai test lebar sempit.
+func menuText(sel, w int) []string {
+	var out []string
+	out = append(out, trunc("QRIS-GO-DINAMIS", w))
+	for i := range menuLabels {
+		out = append(out, menuLineW(i == sel, i, w))
+	}
+	if d := menuDescs[sel]; d != "" {
+		out = append(out, trunc("    "+d, w))
+	}
+	out = append(out, trunc("↑↓ pilih • Enter buka", w))
+	out = append(out, trunc("1-7 loncat • q keluar", w))
+	return out
+}
+
 // selectMenu shows the menu and returns the chosen index (0-based).
 // Arrow keys + Enter when on a TTY, otherwise a typed number.
 func (c *CLI) selectMenu() (int, error) {
-	fmt.Println("  Pilih dengan panah ↑ ↓ lalu Enter, atau ketik angka + Enter")
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
-		for i, item := range menuItems {
-			fmt.Printf("  %d. %s\n", i+1, item)
+		w := termWidth()
+		for i := range menuLabels {
+			fmt.Println(menuLine(false, i))
 		}
+		fmt.Println(trunc("Ketik angka 1-7 lalu Enter", w))
 		fmt.Print("  > ")
 		line, err := c.readLine()
 		if err != nil || line == "" {
 			return 6, fmt.Errorf("keluar")
 		}
 		n, err := strconv.Atoi(strings.TrimSpace(line))
-		if err != nil || n < 1 || n > len(menuItems) {
+		if err != nil || n < 1 || n > len(menuLabels) {
 			fmt.Println("  Pilihan tidak valid, ketik 1-7.")
 			return c.selectMenu()
 		}
@@ -89,15 +141,7 @@ func (c *CLI) selectMenu() (int, error) {
 	defer term.Restore(int(os.Stdin.Fd()), oldState)
 	draw := func() {
 		fmt.Print("\033[H\033[2J")
-		fmt.Println("  QRIS-GO-DINAMIS — pilih menu:")
-		for i, item := range menuItems {
-			if i == sel {
-				fmt.Printf("  > %d. %s\n", i+1, item)
-			} else {
-				fmt.Printf("    %d. %s\n", i+1, item)
-			}
-		}
-		fmt.Println("  ↑↓ pilih   Enter buka   1-7 loncat   q keluar")
+		menuDraw(sel)
 	}
 	draw()
 	buf := make([]byte, 3)
@@ -125,9 +169,9 @@ func (c *CLI) selectMenu() (int, error) {
 		if b == 0x1b && n >= 3 && buf[1] == '[' {
 			switch buf[2] {
 			case 'A': // up
-				sel = (sel + len(menuItems) - 1) % len(menuItems)
+				sel = (sel + len(menuLabels) - 1) % len(menuLabels)
 			case 'B': // down
-				sel = (sel + 1) % len(menuItems)
+				sel = (sel + 1) % len(menuLabels)
 			}
 			draw()
 		}
@@ -136,8 +180,8 @@ func (c *CLI) selectMenu() (int, error) {
 
 func (c *CLI) menuReadQRIS() {
 	fmt.Println("\n── 1. Baca QRIS Baru ──")
-	fmt.Println("  Tempel payload teks, atau ketik path file gambar (mis. qris.png).")
-	fmt.Println("  (Kamera hanya ada di web, bukan di terminal.)")
+	say("Tempel payload teks, atau ketik path file gambar (mis. qris.png).")
+	say("(Kamera hanya ada di web, bukan di terminal.)")
 	input := c.ask("Payload / path gambar", "")
 	if input == "" {
 		fmt.Println("  Batal.")
@@ -167,7 +211,7 @@ func (c *CLI) menuReadQRIS() {
 func (c *CLI) menuMakeDynamic() {
 	fmt.Println("\n── 2. Buat QRIS Dinamis ──")
 	if c.Last == nil {
-		fmt.Println("  Belum ada QRIS yang dibaca. Pilih menu 1 dulu, atau tempel payload di sini.")
+		say("Belum ada QRIS yang dibaca. Pilih menu 1 dulu, atau tempel payload di sini.")
 		input := c.ask("Payload QRIS", "")
 		if input == "" {
 			return
@@ -180,7 +224,7 @@ func (c *CLI) menuMakeDynamic() {
 		c.Last = p
 	}
 	p := c.Last
-	fmt.Printf("  QRIS saat ini: %s — %s (%s)\n", p.Merchant, p.City, p.Mode)
+	say("QRIS saat ini: " + p.Merchant + " — " + p.City + " (" + p.Mode + ")")
 	opts := qris.ConvertOptions{}
 	// Text edits, Enter = keep.
 	if v := c.ask("Merchant", p.Merchant); v != p.Merchant {
@@ -256,6 +300,16 @@ func (c *CLI) menuMakeDynamic() {
 	c.SaveOutputs(np, "")
 }
 
+// savedLineW merangkai satu baris pendek per item tersimpan,
+// dipotong ke lebar w (nama — kota, mode di belakang).
+func savedLineW(i int, name, city, mode string, w int) string {
+	return trunc(fmt.Sprintf("  %d. %s — %s (%s)", i+1, name, city, mode), w)
+}
+
+func savedLine(i int, name, city, mode string) string {
+	return savedLineW(i, name, city, mode, termWidth())
+}
+
 func (c *CLI) menuSaved() {
 	fmt.Println("\n── 3. QRIS Tersimpan ──")
 	query := c.ask("Cari (nama/merchant/kota, kosong = semua)", "")
@@ -265,7 +319,7 @@ func (c *CLI) menuSaved() {
 		return
 	}
 	for i, it := range items {
-		fmt.Printf("  %d. %-22s %-16s %-12s %s\n", i+1, it.Name, it.Merchant, it.City, it.Mode)
+		fmt.Println(savedLine(i, it.Name, it.City, it.Mode))
 	}
 	fmt.Println("  [1] Pakai  [2] Hapus  [3] Edit nama  [0] Kembali")
 	act := c.ask("Aksi", "0")
@@ -287,7 +341,7 @@ func (c *CLI) menuSaved() {
 			}
 			_ = c.Store.Touch(it.Name)
 			c.Last = p
-			fmt.Printf("  [✓] %q dimuat — sekarang bisa pilih menu 2 untuk diubah.\n", it.Name)
+			c.printf("  [✓] %q dimuat — pilih menu 2 untuk diubah.", it.Name)
 			c.PrintParsed(p)
 		case "2":
 			if c.askYesNo(fmt.Sprintf("Yakin hapus %q?", it.Name), false) {
@@ -315,7 +369,7 @@ func (c *CLI) menuSaved() {
 func (c *CLI) menuPrint() {
 	fmt.Println("\n── 4. Cetak / Standee ──")
 	if c.Last == nil {
-		fmt.Println("  Belum ada QRIS. Pilih menu 1 atau 3 dulu untuk memuat QRIS.")
+		say("Belum ada QRIS. Pilih menu 1 atau 3 dulu untuk memuat QRIS.")
 		return
 	}
 	size := c.ask("Ukuran [1] A5 [2] A6 [3] Stiker", "2")
@@ -337,11 +391,11 @@ func (c *CLI) menuPrint() {
 		fmt.Println(" ", err)
 		return
 	}
-	fmt.Printf("  [✓] Template cetak %s dibuat:\n", sizeName)
-	fmt.Printf("      %s  (buka di browser → Print / Save as PDF)\n", htmlPath)
-	fmt.Printf("      hasil/%s  (QR besar, tanpa logo)\n", pngName)
-	fmt.Println("  Catatan: nominal di cetakan harus sama dengan nominal QR dinamis.")
-	fmt.Println("  Kalau harga berubah, buat ulang cetakannya. Uji scan setelah print.")
+	c.printf("  [✓] Template cetak %s dibuat:", sizeName)
+	say("      " + htmlPath + "  (buka di browser, Print / Save as PDF)")
+	say("      hasil/" + pngName + "  (QR besar, tanpa logo)")
+	say("Catatan: nominal di cetakan harus sama dengan nominal QR dinamis.")
+	say("Kalau harga berubah, buat ulang cetakannya. Uji scan setelah print.")
 }
 
 func printHTML(p *qris.Parsed, size, pngName string) string {
@@ -389,7 +443,7 @@ func (c *CLI) menuExportImport() {
 			fmt.Println(" ", err)
 			return
 		}
-		fmt.Printf("  [✓] Backup tersimpan di %s (jangan bagikan sembarangan — berisi PAN/NMID).\n", path)
+		say("  [✓] Backup tersimpan di " + path + " (jangan bagikan sembarangan — berisi PAN/NMID).")
 	case "2":
 		path := c.ask("Path file JSON backup", "")
 		if path == "" {

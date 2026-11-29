@@ -68,20 +68,27 @@ Jalankan tanpa argumen apa pun:
 Muncul menu seperti ini:
 
 ```
-╔═══════════════════════════════════════════════════════════╗
-║ QRIS-GO-DINAMIS  •  CLI v1.0  •  Go                      ║
-╚═══════════════════════════════════════════════════════════╝
-  1. Baca QRIS Baru      — tempel payload / file gambar
-  2. Buat QRIS Dinamis   — nominal + fee, jadi QR baru
-  3. QRIS Tersimpan      — pakai lagi / cari / hapus
-  4. Cetak / Standee     — A5 / A6 / stiker, export PDF
-  5. Export / Import     — backup 1 file JSON
-  6. Jalankan Web Lokal  — buka localhost:8080 di HP
+QRIS-GO-DINAMIS
+> 1. Baca QRIS Baru
+  2. Buat QRIS Dinamis
+  3. QRIS Tersimpan
+  4. Cetak / Standee
+  5. Export / Import
+  6. Web Lokal
   7. Keluar
+    tempel payload / file gambar
+↑↓ pilih • Enter buka
 ```
 
 Pilih dengan **panah ↑ ↓ lalu Enter**, atau **ketik angka 1–7 + Enter**.
 Setelah tiap aksi selesai, kamu kembali ke menu utama.
+
+> **Layar HP sempit?** Menu menyesuaikan lebar terminal — label dibuat
+> pendek, deskripsi hanya 1 baris di bawah item yang dipilih, dan header
+> mengecil mengikuti layar. QR teks butuh lebar 69 kolom; kalau layar
+> terlalu sempit, QR tidak dipaksa tampil (akan rusak) — file PNG-nya
+> tetap disimpan di `hasil/` dan path-nya ditampilkan, jadi buka file
+> itu atau pakai web untuk scan.
 
 ### Menu 1 — Baca QRIS Baru
 
@@ -131,8 +138,8 @@ Hasilnya: QR tampil di terminal sebagai blok, plus merchant + nominal tebal
 
 ### Menu 3 — QRIS Tersimpan
 
-Tabel QRIS yang pernah disimpan, bisa dicari (nama/merchant/kota),
-lalu pilih nomor untuk:
+Daftar QRIS yang pernah disimpan (1 baris pendek per item, muat di
+layar HP), bisa dicari (nama/merchant/kota), lalu pilih nomor untuk:
 
 - **[1] Pakai** — muat QRIS itu, lalu bisa diubah lewat menu 2.
 - **[2] Hapus** — selalu konfirmasi dulu: `Yakin hapus "TOKO CONTOH"?`
@@ -154,7 +161,7 @@ berubah, buat ulang cetakannya. **Uji scan setelah print.**
 - **Import:** baca file backup JSON, validasi dulu, lewati payload duplikat,
   lalu laporkan `Diimpor X, dilewati Y`.
 
-### Menu 6 — Jalankan Web Lokal
+### Menu 6 — Web Lokal
 
 Server web jalan di `http://localhost:8080`. Tekan **Ctrl+C** untuk
 kembali ke menu.

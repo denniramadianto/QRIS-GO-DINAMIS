@@ -25,6 +25,10 @@ type CLI struct {
 	Out     io.Writer
 	Last    *qris.Parsed
 	LastSrc string
+	// lastSaved menandai payload+logo yang file PNG/SVG-nya sudah ditulis
+	// (mis. oleh PrintQRResult di layar sempit), supaya SaveOutputs yang
+	// dipanggil sesudahnya tidak mencetak baris File dua kali.
+	lastSaved string
 }
 
 // New creates a CLI using stdin/stdout.
@@ -83,23 +87,24 @@ func (c *CLI) askYesNo(prompt string, defYes bool) bool {
 }
 
 // PrintParsed prints the full parsed info, like the web Step 02 table.
+// Nilai panjang dibungkus ke lebar terminal supaya tidak wrap di tengah kata.
 func (c *CLI) PrintParsed(p *qris.Parsed) {
 	c.printf("[✓] QRIS berhasil dibaca  •  CRC Valid (%s)", p.CRC)
-	c.printf("    Merchant   : %s", p.Merchant)
-	c.printf("    Kota       : %s", p.City)
-	c.printf("    Kode Pos   : %s", p.Postal)
-	c.printf("    MCC        : %s  %s", p.MCC, p.MCCName)
-	c.printf("    Mata Uang  : %s", p.CurrencyN)
-	c.printf("    Mode       : %s (%s)", p.Mode, p.ModeCode)
+	c.printField("Merchant", p.Merchant)
+	c.printField("Kota", p.City)
+	c.printField("Kode Pos", p.Postal)
+	c.printField("MCC", p.MCC+"  "+p.MCCName)
+	c.printField("Mata Uang", p.CurrencyN)
+	c.printField("Mode", p.Mode+" ("+p.ModeCode+")")
 	if p.Amount != "" {
-		c.printf("    Nominal    : Rp%s", p.Amount)
+		c.printField("Nominal", "Rp"+p.Amount)
 	}
-	c.printf("    Issuer     : %s", p.Issuer)
-	c.printf("    NMID       : %s  •  Kriteria: %s", p.NMID, p.Criteria)
+	c.printField("Issuer", p.Issuer)
+	c.printField("NMID", p.NMID+"  •  Kriteria: "+p.Criteria)
 	if p.Tip != "" {
-		c.printf("    Fee/Tip    : %s (%s)", p.Tip, p.TipDesc)
+		c.printField("Fee/Tip", p.Tip+" ("+p.TipDesc+")")
 	}
-	c.printf("    Tag 62     : %s", tag62Summary(p))
+	c.printField("Tag 62", tag62Summary(p))
 }
 
 // tag62Summary renders tag 62 subfields compactly.
@@ -182,23 +187,49 @@ func (c *CLI) ReadPayloadArg(args []string) (string, string, error) {
 	return "", "", fmt.Errorf("tidak ada payload. Tempel payload QRIS, atau pakai --image file.png")
 }
 
-// SaveOutputs writes PNG + SVG of payload to hasil/ and prints the paths.
-func (c *CLI) SaveOutputs(p *qris.Parsed, logoPath string) {
-	if err := os.MkdirAll("hasil", 0o755); err != nil {
-		return
-	}
+// qrOutputPaths mengembalikan path PNG + SVG hasil untuk payload p.
+func qrOutputPaths(p *qris.Parsed) (string, string) {
 	base := slug(p.Merchant) + "-" + amountSuffix(p)
-	pngPath := filepath.Join("hasil", "qris-"+base+".png")
-	pngBytes, err := qrcodegen.PNGWithLogo(p.Payload, logoPath, 512)
-	if err == nil {
-		_ = os.WriteFile(pngPath, pngBytes, 0o644)
-		c.printf("    File: %s%s", pngPath, logoNote(logoPath))
+	return filepath.Join("hasil", "qris-"+base+".png"),
+		filepath.Join("hasil", "qris-"+base+".svg")
+}
+
+// writeQRFiles menulis PNG + SVG payload ke hasil/ tanpa mencetak apa pun.
+// Dipakai PrintQRResult saat layar sempit supaya path PNG sudah ada
+// sebelum pesan "layar terlalu sempit" ditampilkan.
+func writeQRFiles(p *qris.Parsed, logoPath string) (string, string, error) {
+	if err := os.MkdirAll("hasil", 0o755); err != nil {
+		return "", "", err
 	}
-	svgPath := filepath.Join("hasil", "qris-"+base+".svg")
+	pngPath, svgPath := qrOutputPaths(p)
+	pngBytes, err := qrcodegen.PNGWithLogo(p.Payload, logoPath, 512)
+	if err != nil {
+		return "", "", err
+	}
+	if err := os.WriteFile(pngPath, pngBytes, 0o644); err != nil {
+		return "", "", err
+	}
 	if svg, err := qrcodegen.SVG(p.Payload); err == nil {
 		_ = os.WriteFile(svgPath, []byte(svg), 0o644)
-		c.printf("          %s (tanpa logo)", svgPath)
 	}
+	return pngPath, svgPath, nil
+}
+
+// SaveOutputs writes PNG + SVG of payload to hasil/ and prints the paths.
+// Bila file yang sama sudah ditulis sebelumnya di sesi ini (mis. oleh
+// PrintQRResult di layar sempit), baris File tidak dicetak dua kali.
+func (c *CLI) SaveOutputs(p *qris.Parsed, logoPath string) {
+	key := p.Payload + "|" + logoPath
+	if c.lastSaved == key {
+		return
+	}
+	pngPath, svgPath, err := writeQRFiles(p, logoPath)
+	if err != nil {
+		return
+	}
+	c.lastSaved = key
+	c.printf("    File: %s%s", pngPath, logoNote(logoPath))
+	c.printf("          %s (tanpa logo)", svgPath)
 }
 
 func logoNote(logo string) string {
@@ -232,24 +263,42 @@ func slug(s string) string {
 
 // PrintQRResult prints a dynamic result: terminal QR + merchant + amount
 // + full payload, like preview/terminal-preview.txt.
+// Di layar sempit (< 73 kolom) QR teks TIDAK dicetak — akan terpotong dan
+// tidak bisa di-scan. Sebagai gantinya file PNG/SVG tetap ditulis dan
+// ditampilkan path-nya. Payload dibungkus ke lebar terminal.
 func (c *CLI) PrintQRResult(p *qris.Parsed) {
 	c.printf("── Hasil: QRIS %s ──", p.Mode)
-	lines, err := qrcodegen.Terminal(p.Payload)
-	if err != nil {
-		c.printf("Gagal membuat QR: %v", err)
-		return
-	}
-	for _, ln := range lines {
-		fmt.Fprintln(c.Out, ln)
+	w := termWidth()
+	if !qrTextFits(w) {
+		pngPath, _, err := writeQRFiles(p, "")
+		if err != nil {
+			c.wrapPrint("[!] Layar terlalu sempit untuk QR teks (butuh 69 kolom) dan file QR gagal ditulis: " + err.Error())
+		} else {
+			c.lastSaved = p.Payload + "|"
+			c.wrapPrint("[!] Layar terlalu sempit untuk QR teks (butuh 69 kolom) — QR disimpan ke " + pngPath + ", buka file/gunakan web untuk scan.")
+		}
+	} else {
+		lines, err := qrcodegen.Terminal(p.Payload)
+		if err != nil {
+			c.printf("Gagal membuat QR: %v", err)
+			return
+		}
+		for _, ln := range lines {
+			fmt.Fprintln(c.Out, ln)
+		}
 	}
 	c.printf("    %s", p.Merchant)
 	if p.Amount != "" {
 		c.printf("    Rp%s", formatAmount(p.Amount))
 	}
-	c.printf("    Mode: %s (%s)  •  Fee: Rp%s  •  CRC: %s ✓", p.Mode, p.ModeCode, feeAmount(p), p.CRC)
+	c.printField("Mode", p.Mode+" ("+p.ModeCode+") • Fee: Rp"+feeAmount(p)+" • CRC: "+p.CRC+" ✓")
 	c.printf("    Payload %s (%d karakter):", p.Mode, len(p.Payload))
-	for i := 0; i < len(p.Payload); i += 65 {
-		end := i + 65
+	chunk := w - 4
+	if chunk < 20 {
+		chunk = 20
+	}
+	for i := 0; i < len(p.Payload); i += chunk {
+		end := i + chunk
 		if end > len(p.Payload) {
 			end = len(p.Payload)
 		}

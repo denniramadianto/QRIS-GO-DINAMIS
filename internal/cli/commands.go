@@ -41,7 +41,8 @@ CONVERT (opsi):
 CONTOH:
   echo <payload> | ./qris-go-dinamis parse
   ./qris-go-dinamis convert --amount 25000
-  ./qris-go-dinamis convert --amount 50000 --merchant "WARUNG BUDI" --city BANDUNG --fee fixed:1000 --out hasil/qris.png --logo logo.png
+  ./qris-go-dinamis convert --amount 50000 --merchant "WARUNG BUDI" \
+      --city BANDUNG --fee fixed:1000 --out hasil/qris.png --logo logo.png
   ./qris-go-dinamis web --port 8080
 
 CATATAN: ini BUKAN payment gateway. Tidak mengecek status pembayaran,
@@ -232,9 +233,9 @@ func (c *CLI) cmdSaved(args []string) int {
 		fmt.Println("Belum ada QRIS tersimpan.")
 		return 0
 	}
-	fmt.Printf("%-4s %-22s %-16s %-12s %-8s %s\n", "No", "Nama Simpan", "Merchant", "Kota", "Mode", "Disimpan")
+	// 1 baris pendek per item (bukan tabel lebar) supaya muat di HP.
 	for i, it := range items {
-		fmt.Printf("%-4d %-22s %-16s %-12s %-8s %s\n", i+1, it.Name, it.Merchant, it.City, it.Mode, it.SavedAt.Format("02 Jan 06"))
+		fmt.Println(savedLine(i, it.Name, it.City, it.Mode))
 	}
 	return 0
 }
