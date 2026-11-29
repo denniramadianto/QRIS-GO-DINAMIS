@@ -255,9 +255,12 @@ func (c *CLI) menuMakeDynamic() {
 	if v := c.ask("Negara", p.Country); v != p.Country {
 		opts.Country, opts.SetCountry = v, true
 	}
+	mcc := p.MCC
 	if v := c.ask("MCC", p.MCC); v != p.MCC {
 		opts.MCC, opts.SetMCC = v, true
+		mcc = v
 	}
+	fmt.Printf("  MCC %s — %s\n", mcc, qris.MCCName(mcc))
 	mode := c.ask("Mode [1] Dinamis [2] Statis", map[bool]string{true: "1", false: "2"}[p.ModeCode == "12"])
 	if mode == "1" {
 		opts.Mode = "dynamic"

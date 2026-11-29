@@ -9,20 +9,30 @@
 </head>
 <body>
 <header class="top">
-  <div>
+  <button class="hamb" id="btn-menu" type="button" aria-label="Buka menu">☰</button>
+  <div class="brand">
     <div class="logo">QRIS<span>-GO-</span>DINAMIS</div>
     <div class="sub">Ubah QRIS statis jadi dinamis — lokal, tanpa server, tanpa akun</div>
   </div>
   <div><span class="badge">● Lokal 100%</span> <span class="pill">Go • v1.0</span></div>
 </header>
 
-<nav class="steps" aria-label="Langkah">
-  <div class="step on">01 <small>Baca QRIS</small></div>
-  <div class="step" id="step2">02 <small>Lihat &amp; Ubah</small></div>
-  <div class="step" id="step3">03 <small>Hasil QRIS</small></div>
-  <div class="step">04 <small>Tersimpan</small></div>
-  <div class="step">05 <small>Cetak</small></div>
-</nav>
+<div id="nav-overlay" class="nav-overlay hidden" aria-hidden="true"></div>
+<aside id="sidepanel" class="sidepanel" aria-label="Menu">
+  <div class="side-head">
+    <b>Menu</b>
+    <button class="nav-close" id="btn-nav-close" type="button" aria-label="Tutup menu">✕</button>
+  </div>
+  <nav>
+    <button class="nav-item on" type="button" data-card="card-read">01 — Baca QRIS</button>
+    <button class="nav-item" type="button" data-card="card-info">02 — Lihat Data</button>
+    <button class="nav-item" type="button" data-card="card-edit">02b — Ubah Data</button>
+    <button class="nav-item" type="button" data-card="card-result">03 — Hasil QRIS</button>
+    <button class="nav-item" type="button" data-card="card-saved">04 — QRIS Tersimpan <span class="nav-count" id="nav-saved-count"></span></button>
+    <button class="nav-item" type="button" data-card="card-print">05 — Cetak / Standee</button>
+  </nav>
+  <p class="side-note">Semua proses lokal di perangkat ini. Bukan payment gateway.</p>
+</aside>
 
 <main>
 <section class="card" id="card-read">
@@ -53,17 +63,9 @@
   </div>
   <div class="row"><button class="btn blue" id="btn-load">Load QRIS</button></div>
   <div id="read-msg" class="msg hidden"></div>
-  <div id="save-prompt" class="save hidden">
-    <b>💾 Simpan QRIS ini?</b> — supaya bisa dipanggil lagi tanpa scan ulang.
-    <input id="save-name" placeholder="Nama simpan, mis. TOKO CONTOH - DANA">
-    <div class="row">
-      <button class="btn green" id="btn-save-yes">Ya, simpan dengan nama ini</button>
-      <button class="btn" id="btn-save-no">Tidak, lanjut saja</button>
-    </div>
-  </div>
 </section>
 
-<section class="card" id="card-info">
+<section class="card hidden" id="card-info">
   <h2><b>02</b> — Data Hasil Scan (lengkap)</h2>
   <p>Semua field terbaca dari payload, termasuk tag 62.</p>
   <div id="info-empty" class="empty">Belum ada QRIS yang dibaca. Load QRIS di langkah 01 dulu.</div>
@@ -80,31 +82,56 @@
     <tr><th>Tag 62 — Data Tambahan</th><td id="i-tag62"></td></tr>
     <tr><th>Raw TLV</th><td><pre id="i-raw"></pre></td></tr>
   </table>
+  <div id="save-prompt" class="save hidden">
+    <b>💾 Simpan QRIS ini?</b> — supaya bisa dipanggil lagi tanpa scan ulang.
+    <input id="save-name" placeholder="Nama simpan, mis. TOKO CONTOH - DANA">
+    <div class="row">
+      <button class="btn green" id="btn-save-yes">Ya, simpan dengan nama ini</button>
+      <button class="btn" id="btn-save-no">Tidak, lanjut saja</button>
+    </div>
+  </div>
+  <div id="info-msg" class="msg hidden"></div>
 </section>
 
-<section class="card" id="card-edit">
+<section class="card hidden" id="card-edit">
   <h2><b>02b</b> — Ubah Data</h2>
   <p>Form terisi otomatis dari hasil scan. Yang <b>dikunci</b>: PAN / Merchant ID / NMID (identitas penerima uang) — tampil tapi tidak bisa diubah.</p>
   <div class="grid">
     <div class="field"><label>Merchant Name — maks 25</label><input id="e-merchant" maxlength="25"><small id="e-merchant-count"></small></div>
     <div class="field"><label>City Name — maks 15</label><input id="e-city" maxlength="15"><small id="e-city-count"></small></div>
     <div class="field"><label>Postal Code — angka, maks 10</label><input id="e-postal" inputmode="numeric" maxlength="10"><small>Opsional</small></div>
-    <div class="field"><label>Merchant Category (MCC)</label><input id="e-mcc" inputmode="numeric" maxlength="4"><small id="e-mcc-name"></small></div>
+    <div class="field"><label>Merchant Category (MCC) — 4 digit angka</label><input id="e-mcc" inputmode="numeric" maxlength="4"><small id="e-mcc-name"></small>
+      <button class="btn mcc-list-btn" id="btn-mcc-list" type="button">Lihat daftar MCC lengkap</button>
+      <div id="mcc-panel" class="mcc-panel hidden">
+        <input class="search" id="mcc-search" placeholder="🔍 Cari kode / nama, mis. apotek…" autocomplete="off">
+        <div id="mcc-list"></div>
+      </div>
+    </div>
     <div class="field"><label>Negara (2 huruf)</label><input id="e-country" maxlength="2"></div>
     <div class="field"><label>Mode</label><select id="e-mode"><option value="dynamic">Dynamic — nominal tetap (12)</option><option value="static">Static — nominal diisi pembeli (11)</option></select></div>
     <div class="field"><label>Nominal Pembayaran — maks Rp10.000.000</label><input id="e-amount" inputmode="numeric"><small id="e-amount-text"></small></div>
     <div class="field"><label>Biaya Layanan / Fee</label><select id="e-fee"><option value="none">Tanpa biaya</option><option value="prompt">Tip diminta ke pembeli</option><option value="fixed">Nominal tetap (Rp)</option><option value="percent">Persentase (%)</option></select><input id="e-fee-value" inputmode="numeric" placeholder="Nilai fee" class="hidden"></div>
-    <div class="field"><label>Tag 62 — Terminal Label</label><input id="e-t62-07" maxlength="25"></div>
-    <div class="field"><label>Tag 62 — Bill Number</label><input id="e-t62-01" maxlength="25"></div>
-    <div class="field"><label>Tag 62 — Store Label</label><input id="e-t62-03" maxlength="25"></div>
-    <div class="field"><label>Tag 62 — Reference Label</label><input id="e-t62-05" maxlength="25"></div>
     <div class="field"><label>PAN (terkunci)</label><input id="e-pan" disabled></div>
     <div class="field"><label>NMID (terkunci)</label><input id="e-nmid" disabled></div>
   </div>
+  <label class="check-opt"><input type="checkbox" id="e-tag62-toggle"> Ubah Tag 62 (opsional)</label>
+  <p class="note">Tidak dicentang = Tag 62 asli dipertahankan apa adanya.</p>
+  <div id="tag62-fields" class="grid hidden">
+    <div class="field"><label>01 — Bill Number</label><input id="e-t62-01" maxlength="25"><small>No. invoice/tagihan (cth INV-001)</small></div>
+    <div class="field"><label>02 — Mobile Number</label><input id="e-t62-02" maxlength="25"><small>No. HP</small></div>
+    <div class="field"><label>03 — Store Label</label><input id="e-t62-03" maxlength="25"><small>Label cabang/toko (cth CABANG 1)</small></div>
+    <div class="field"><label>04 — Loyalty Number</label><input id="e-t62-04" maxlength="25"><small>No. member/loyalty</small></div>
+    <div class="field"><label>05 — Reference Label</label><input id="e-t62-05" maxlength="25"><small>Referensi internal / ID order</small></div>
+    <div class="field"><label>06 — Customer Label</label><input id="e-t62-06" maxlength="25"><small>Label pelanggan</small></div>
+    <div class="field"><label>07 — Terminal Label</label><input id="e-t62-07" maxlength="25"><small>Kode terminal/kasir (cth A01)</small></div>
+    <div class="field"><label>08 — Purpose of Transaction</label><input id="e-t62-08" maxlength="25"><small>Tujuan transaksi</small></div>
+    <div class="field"><label>09 — Additional Consumer Data Request</label><input id="e-t62-09" maxlength="25"><small>Permintaan data tambahan konsumen</small></div>
+  </div>
   <div class="row"><button class="btn blue" id="btn-generate">Generate QRIS</button><button class="btn" id="btn-reset">Reset ke Asli</button></div>
+  <div id="edit-msg" class="msg hidden"></div>
 </section>
 
-<section class="card" id="card-result">
+<section class="card hidden" id="card-result">
   <h2><b>03</b> — Hasil QRIS Dinamis</h2>
   <p>QR di bawah ini dibuat dari payload hasil convert. Logo di tengah hanya muncul di file gambar bila diaktifkan.</p>
   <div id="result-empty" class="empty">Belum ada hasil. Ubah data lalu tekan Generate QRIS.</div>
@@ -132,9 +159,10 @@
     </div>
     <div class="mono" id="r-payload"></div>
   </div>
+  <div id="result-msg" class="msg hidden"></div>
 </section>
 
-<section class="card" id="card-saved">
+<section class="card hidden" id="card-saved">
   <h2><b>04</b> — QRIS Tersimpan</h2>
   <p>Cari, pakai lagi, edit nama, hapus, atau backup 1 file JSON. Data hanya tersimpan lokal di <code>data/saved-qris.json</code>.</p>
   <input class="search" id="saved-search" placeholder="🔍 Cari nama / merchant / kota…">
@@ -148,7 +176,7 @@
   <div id="saved-msg" class="msg hidden"></div>
 </section>
 
-<section class="card" id="card-print">
+<section class="card hidden" id="card-print">
   <h2><b>05</b> — Cetak / Standee</h2>
   <p>Template cetak: QR besar, merchant, nominal, logo. Export PDF via Print / Save as PDF di browser.</p>
   <div class="print-wrap">

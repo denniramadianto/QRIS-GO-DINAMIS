@@ -122,6 +122,7 @@ ketik baru = ganti:
 [?] Kode Pos [10110]:            ← Enter saja, tetap 10110
 [?] Negara [ID]:
 [?] MCC [5812]:
+  MCC 5812 — Restoran
 [?] Mode [1] Dinamis [2] Statis [1]: 1
 [?] Nominal (Rp): 25000
 [?] Fee [0] Tanpa [1] Prompt [2] Tetap [3] % [0]: 0
@@ -129,10 +130,17 @@ ketik baru = ganti:
 ```
 
 Field yang bisa diubah: merchant (maks 25 karakter), kota (maks 15),
-kode pos (maks 10 digit angka), negara (2 huruf), MCC (4 digit),
+kode pos (maks 10 digit angka), negara (2 huruf), MCC (4 digit —
+setelah diisi langsung tampil namanya, mis. `MCC 5812 — Restoran`),
 mode Static/Dynamic, nominal (Rp1–Rp10.000.000), fee/tip
 (tanpa / prompt / tetap / persen), tag 62 (Terminal/Bill/Store/dll —
 ketik `-` untuk mengosongkan).
+
+Daftar MCC lengkap (264 kode, ISO 18245, nama Bahasa Indonesia) ada di
+web: di bawah field MCC tampil nama live saat ketik (mis. ketik `5812` →
+`5812 — Restoran`), plus tombol **Lihat daftar MCC lengkap** dengan kotak
+cari — klik satu item langsung mengisi field. Kode yang tidak ada di
+daftar tampil "Kode tidak dikenal" tapi tetap bisa dipakai.
 
 **Yang dikunci (tidak bisa diubah):** GUI, PAN, Merchant ID, NMID di tag
 26–51. Itu identitas penerima uang — kalau diubah, uang masuk ke orang lain.
@@ -256,7 +264,16 @@ tanpa scroll horizontal, tombol min 42px.
 - **Teks Payload:** tempel payload + *Load QRIS*. Jumlah karakter dihitung,
   pesan sukses/gagal + alasan validator tampil jelas.
 
-Setelah load sukses muncul prompt **"Simpan QRIS ini?"** + field nama.
+Setelah load sukses, kamu otomatis dipindah ke **02 Lihat**, dan di sana
+muncul prompt **"Simpan QRIS ini?"** + field nama.
+
+Navigasi web memakai **menu hamburger ☰** di kiri atas (header nempel):
+klik hamburger → sidepanel geser dari kiri berisi 01 Baca QRIS, 02 Lihat
+Data, 02b Ubah Data, 03 Hasil QRIS, 04 QRIS Tersimpan (dengan jumlah),
+05 Cetak / Standee. Hanya **satu kartu tampil** dalam satu waktu — klik
+menu untuk pindah kartu. Tutup panel lewat tombol ✕, ketuk area gelap,
+atau Esc. Alur otomatis tetap jalan: habis Load → 02 Lihat, habis
+Generate → 03 Hasil, klik Pakai di Tersimpan → 02 Lihat, Reset → 02b Ubah.
 
 ### Langkah 02 — Lihat & Ubah
 
@@ -266,6 +283,16 @@ Setelah load sukses muncul prompt **"Simpan QRIS ini?"** + field nama.
 - **02b Ubah:** form terisi otomatis. PAN/NMID tampil tapi **disabled**
   (terkunci). Batas sama seperti terminal: merchant 25, kota 15,
   kode pos 10 digit, nominal maks Rp10.000.000.
+- **MCC:** di bawah field tampil nama live (`5812 — Restoran`); tombol
+  **Lihat daftar MCC lengkap** membuka panel daftar yang bisa dicari —
+  klik item langsung mengisi field.
+- **Tag 62 (opsional):** default **tidak dicentang** — field Tag 62
+  tersembunyi dan Tag 62 asli dipertahankan apa adanya saat Generate.
+  Centang **Ubah Tag 62 (opsional)** untuk menampilkan 9 field lengkap
+  (01 Bill, 02 Mobile, 03 Store, 04 Loyalty, 05 Reference, 06 Customer,
+  07 Terminal, 08 Purpose, 09 Additional Data), masing-masing terisi
+  nilai asli + teks bantuan. Field yang dikosongkan = sub-tag itu dihapus.
+  Uncentang lagi = perubahan Tag 62 dibuang.
 
 ### Langkah 03 — Hasil
 
@@ -298,6 +325,7 @@ Tombol **Print / Save as PDF** memakai print browser.
 | Endpoint | Arti |
 |---|---|
 | `POST /api/parse` | `{payload}` → data lengkap |
+| `GET /api/mcc` | Daftar MCC lengkap `[{code, name}]` terurut kode |
 | `POST /api/convert` | `{payload, amount, mode, fee, ...}` → payload baru |
 | `POST /api/decode` | multipart `image` → payload dari gambar |
 | `GET /api/saved?q=&mode=` | Daftar tersimpan (+ cari/filter) |

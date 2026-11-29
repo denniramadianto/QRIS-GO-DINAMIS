@@ -73,6 +73,14 @@ func toJSON(p *qris.Parsed) parsedJSON {
 	}
 }
 
+func handleMCC(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeErr(w, http.StatusMethodNotAllowed, "pakai GET")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]interface{}{"ok": true, "items": qris.MCCList()})
+}
+
 func handleParse(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "pakai POST")

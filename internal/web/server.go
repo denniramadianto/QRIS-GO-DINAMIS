@@ -23,6 +23,7 @@ func Handler() http.Handler {
 	sub, _ := fs.Sub(staticFS, "static")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 	mux.HandleFunc("/api/parse", handleParse)
+	mux.HandleFunc("/api/mcc", handleMCC)
 	mux.HandleFunc("/api/convert", handleConvert)
 	mux.HandleFunc("/api/decode", handleDecode)
 	mux.HandleFunc("/api/saved", handleSaved)

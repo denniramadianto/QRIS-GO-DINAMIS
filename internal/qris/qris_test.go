@@ -28,7 +28,7 @@ func TestParseStatic(t *testing.T) {
 	if p.Merchant != "TOKO CONTOH" || p.City != "JAKARTA" || p.Postal != "10110" {
 		t.Fatalf("merchant/kota/pos = %q/%q/%q", p.Merchant, p.City, p.Postal)
 	}
-	if p.MCC != "5812" || p.MCCName != "Restaurant / Eating Places" {
+	if p.MCC != "5812" || p.MCCName != "Restoran" {
 		t.Fatalf("MCC = %q %q", p.MCC, p.MCCName)
 	}
 	if p.Currency != "360" || p.Mode != "Static" || p.ModeCode != "11" {
@@ -138,6 +138,104 @@ func TestConvertEdits(t *testing.T) {
 	}
 	if p, _ := Parse(got); p.Tag62["07"] != "" {
 		t.Fatalf("tag62 07 seharusnya terhapus, dapat %q", p.Tag62["07"])
+	}
+}
+
+func TestMCCNames(t *testing.T) {
+	cases := map[string]string{
+		"5812": "Restoran",
+		"5814": "Restoran Cepat Saji",
+		"5411": "Supermarket / Toko Kelontong",
+		"5912": "Apotek",
+		"5541": "SPBU / Bahan Bakar",
+		"5734": "Toko Komputer",
+		"5942": "Toko Buku",
+		"5999": "Retail Lainnya",
+		"6012": "Lembaga Keuangan",
+		"7299": "Jasa Personal Lainnya",
+		"7011": "Hotel / Motel",
+		"7538": "Bengkel Mobil Umum",
+		"8011": "Dokter",
+		"8211": "Sekolah Dasar / Menengah",
+		"0742": "Dokter Hewan",
+	}
+	for code, want := range cases {
+		if got := MCCName(code); got != want {
+			t.Errorf("MCC %s = %q, mau %q", code, got, want)
+		}
+	}
+	if got := MCCName("9999"); got != "Kode tidak dikenal" {
+		t.Errorf("MCC tidak dikenal = %q, mau \"Kode tidak dikenal\"", got)
+	}
+	if got := MCCName(""); got != "Kode tidak dikenal" {
+		t.Errorf("MCC kosong = %q, mau \"Kode tidak dikenal\"", got)
+	}
+}
+
+func TestMCCList(t *testing.T) {
+	list := MCCList()
+	if len(list) < 150 {
+		t.Fatalf("daftar MCC hanya %d kode, mau minimal 150", len(list))
+	}
+	seen := map[string]bool{}
+	prev := ""
+	for _, e := range list {
+		if len(e.Code) != 4 {
+			t.Errorf("kode MCC bukan 4 digit: %q", e.Code)
+		}
+		for _, r := range e.Code {
+			if r < '0' || r > '9' {
+				t.Errorf("kode MCC bukan angka: %q", e.Code)
+			}
+		}
+		if e.Name == "" {
+			t.Errorf("nama MCC kosong untuk kode %q", e.Code)
+		}
+		if seen[e.Code] {
+			t.Errorf("kode MCC duplikat: %q", e.Code)
+		}
+		seen[e.Code] = true
+		if prev != "" && e.Code < prev {
+			t.Errorf("daftar MCC tidak terurut: %q setelah %q", e.Code, prev)
+		}
+		prev = e.Code
+	}
+}
+
+// TestConvertTag62AllNine: 9 sub-tag Tag 62 round-trip, lalu hapus satu.
+func TestConvertTag62AllNine(t *testing.T) {
+	all := map[string]string{
+		"01": "INV-001", "02": "081200000001", "03": "CABANG 1",
+		"04": "MEM-77", "05": "ORD-123", "06": "BUDI",
+		"07": "B02", "08": "BELANJA", "09": "NAMA",
+	}
+	got, err := Convert(staticPayload, ConvertOptions{Tag62: all})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := Parse(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range all {
+		if p.Tag62[k] != v {
+			t.Fatalf("tag62 %s = %q, mau %q (semua: %v)", k, p.Tag62[k], v, p.Tag62)
+		}
+	}
+	if !p.CRCValid {
+		t.Fatalf("CRC hasil convert tag62 9 sub-tag tidak valid: %s", got)
+	}
+	// Hapus 09 dengan "-", sisanya tetap.
+	got, err = Convert(got, ConvertOptions{Tag62: map[string]string{"09": "-"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = Parse(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Tag62["09"] != "" || p.Tag62["01"] != "INV-001" || p.Tag62["07"] != "B02" {
+		t.Fatalf("hapus 09 gagal / sub-tag lain ikut berubah: %v", p.Tag62)
 	}
 }
 

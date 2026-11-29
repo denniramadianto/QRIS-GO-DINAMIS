@@ -4,6 +4,8 @@ let current = null;      // Parsed hasil load (payload asli)
 let original = null;     // Payload asli (untuk Reset)
 let result = null;       // Parsed hasil convert
 let cameraStream = null;
+let mccList = [];        // [{code, name}] dari /api/mcc
+let mccMap = {};         // code -> name
 
 const $ = (id) => document.getElementById(id);
 const show = (el, ok) => el.classList.toggle('hidden', !ok);
@@ -23,6 +25,99 @@ function fmtRp(n) {
   return isNaN(v) ? 'Rp0' : 'Rp' + v.toLocaleString('id-ID');
 }
 
+// ---- Sidepanel / 1 kartu tampil ----
+// Hanya satu kartu yang tampil dalam satu waktu; menu di sidepanel
+// mengganti kartu yang tampil, bukan scroll panjang ke bawah.
+const cards = ['card-read', 'card-info', 'card-edit', 'card-result', 'card-saved', 'card-print'];
+function showCard(id) {
+  cards.forEach((c) => show($(c), c === id));
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('on', b.dataset.card === id));
+  closeNav();
+  window.scrollTo(0, 0);
+}
+function openNav() {
+  $('sidepanel').classList.add('open');
+  show($('nav-overlay'), true);
+}
+function closeNav() {
+  $('sidepanel').classList.remove('open');
+  show($('nav-overlay'), false);
+}
+$('btn-menu').addEventListener('click', openNav);
+$('btn-nav-close').addEventListener('click', closeNav);
+$('nav-overlay').addEventListener('click', closeNav);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeNav(); show($('mcc-panel'), false); } });
+document.querySelectorAll('.nav-item').forEach((b) => {
+  b.addEventListener('click', () => showCard(b.dataset.card));
+});
+
+// ---- MCC: daftar lengkap + nama live ----
+function mccNameOf(code) {
+  if (mccMap[code]) return mccMap[code];
+  // Fallback: nama dari hasil parse terakhir (server sudah pakai daftar baru).
+  if (current && current.mcc === code && current.mcc_name) return current.mcc_name;
+  return '';
+}
+function updateMCCName() {
+  const el = $('e-mcc-name');
+  const code = $('e-mcc').value.trim();
+  el.classList.remove('ok', 'warn');
+  if (!code) { el.textContent = 'Isi 4 digit angka'; return; }
+  if (code.length < 4) { el.textContent = 'Isi 4 digit angka'; return; }
+  const name = mccNameOf(code);
+  if (name && name !== 'Kode tidak dikenal') {
+    el.textContent = code + ' — ' + name;
+    el.classList.add('ok');
+  } else {
+    el.textContent = 'Kode tidak dikenal — tetap bisa dipakai, cek lagi kodenya';
+    el.classList.add('warn');
+  }
+}
+function renderMCCList(filter) {
+  const q = (filter || '').trim().toLowerCase();
+  const list = $('mcc-list');
+  list.innerHTML = '';
+  const found = mccList.filter((it) => !q || it.code.includes(q) || it.name.toLowerCase().includes(q));
+  if (!found.length) { list.innerHTML = '<div class="empty">Tidak ada MCC yang cocok.</div>'; return; }
+  found.forEach((it) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mcc-item';
+    b.textContent = it.code + ' — ' + it.name;
+    b.addEventListener('click', () => {
+      $('e-mcc').value = it.code;
+      updateCounts();
+      show($('mcc-panel'), false);
+      $('e-mcc').focus();
+    });
+    list.appendChild(b);
+  });
+}
+$('btn-mcc-list').addEventListener('click', () => {
+  const panel = $('mcc-panel');
+  const willShow = panel.classList.contains('hidden');
+  show(panel, willShow);
+  if (willShow) {
+    if (!mccList.length) {
+      $('mcc-list').innerHTML = '<div class="empty">Daftar MCC belum termuat (server tidak menjawab /api/mcc).</div>';
+    } else {
+      renderMCCList($('mcc-search').value);
+    }
+    $('mcc-search').focus();
+  }
+});
+$('mcc-search').addEventListener('input', (e) => renderMCCList(e.target.value));
+async function loadMCC() {
+  try {
+    const j = await api('/api/mcc');
+    mccList = j.items || [];
+    mccMap = {};
+    mccList.forEach((it) => { mccMap[it.code] = it.name; });
+  } catch (e) { mccList = []; mccMap = {}; }
+  updateMCCName();
+}
+loadMCC();
+
 // ---- Tabs ----
 document.querySelectorAll('.tab').forEach((t) => {
   t.addEventListener('click', () => {
@@ -33,10 +128,21 @@ document.querySelectorAll('.tab').forEach((t) => {
 });
 $('payload-input').addEventListener('input', (e) => { $('char-count').textContent = e.target.value.trim().length; });
 
+// ---- Tag 62 opsional ----
+const tag62Fields = ['01', '02', '03', '04', '05', '06', '07', '08', '09'];
+function fillTag62Fields() {
+  const t62 = (current && current.tag62) || {};
+  tag62Fields.forEach((k) => { $('e-t62-' + k).value = t62[k] || ''; });
+}
+$('e-tag62-toggle').addEventListener('change', (e) => {
+  // Perubahan di field dibuang saat toggle diganti: isi ulang dari asli.
+  fillTag62Fields();
+  show($('tag62-fields'), e.target.checked);
+});
+
 // ---- Load QRIS ----
 function applyParsed(p, source) {
   current = p; original = p;
-  $('step2').classList.add('on');
   show($('info-empty'), false); show($('info-table'), true);
   $('i-merchant').textContent = p.merchant + '  •  ' + p.mode;
   $('i-city').textContent = p.city + '  /  ' + p.postal;
@@ -56,22 +162,22 @@ function applyParsed(p, source) {
   $('e-mode').value = p.mode === 'Dynamic' ? 'dynamic' : 'static';
   $('e-fee').value = p.tip === '01' ? 'prompt' : p.tip === '02' ? 'fixed' : p.tip === '03' ? 'percent' : 'none';
   $('e-fee-value').value = p.fee_fixed || p.fee_percent || '';
-  $('e-t62-07').value = (p.tag62 || {})['07'] || '';
-  $('e-t62-01').value = (p.tag62 || {})['01'] || '';
-  $('e-t62-03').value = (p.tag62 || {})['03'] || '';
-  $('e-t62-05').value = (p.tag62 || {})['05'] || '';
+  // Tag 62: reset ke kondisi awal — toggle tidak dicentang, field tersembunyi.
+  $('e-tag62-toggle').checked = false;
+  show($('tag62-fields'), false);
+  fillTag62Fields();
   $('e-pan').value = p.pan || '-'; $('e-nmid').value = p.nmid || '-';
   updateCounts();
-  // Save prompt.
+  // Save prompt (di kartu 02 ini) — tabel yang muncul sudah jadi konfirmasi load sukses.
   $('save-name').value = p.merchant;
   show($('save-prompt'), true);
-  msg($('read-msg'), '✓ QRIS berhasil dibaca. Silakan atur data merchant dan nominal.', true);
-  document.getElementById('card-info').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  show($('info-msg'), false);
+  showCard('card-info');
 }
 function updateCounts() {
   $('e-merchant-count').textContent = $('e-merchant').value.length + ' / 25 karakter';
   $('e-city-count').textContent = $('e-city').value.length + ' / 15 karakter';
-  $('e-mcc-name').textContent = $('e-mcc').value;
+  updateMCCName();
   $('e-amount-text').textContent = $('e-amount').value ? fmtRp($('e-amount').value) : '';
 }
 ['e-merchant', 'e-city', 'e-mcc', 'e-amount'].forEach((id) => $(id).addEventListener('input', updateCounts));
@@ -113,9 +219,9 @@ $('btn-save-yes').addEventListener('click', async () => {
   try {
     await api('/api/saved', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, payload: current.payload, source: 'teks' }) });
     show($('save-prompt'), false);
-    msg($('read-msg'), '✓ Tersimpan sebagai "' + name + '".', true);
+    msg($('info-msg'), '✓ Tersimpan sebagai "' + name + '".', true);
     loadSaved();
-  } catch (e) { msg($('read-msg'), '✗ Gagal simpan: ' + e.message + ' (nama duplikat? coba nama lain)', false); }
+  } catch (e) { msg($('info-msg'), '✗ Gagal simpan: ' + e.message + ' (nama duplikat? coba nama lain)', false); }
 });
 $('btn-save-no').addEventListener('click', () => show($('save-prompt'), false));
 
@@ -158,12 +264,7 @@ $('btn-capture').addEventListener('click', async () => {
 
 // ---- Generate ----
 $('btn-generate').addEventListener('click', async () => {
-  if (!current) { msg($('read-msg'), '✗ Load QRIS dulu di langkah 01.', false); return; }
-  const tag62 = {};
-  [['07', 'e-t62-07'], ['01', 'e-t62-01'], ['03', 'e-t62-03'], ['05', 'e-t62-05']].forEach(([k, id]) => {
-    const v = $(id).value.trim();
-    if (v) tag62[k] = v;
-  });
+  if (!current) { msg($('edit-msg'), '✗ Load QRIS dulu di langkah 01.', false); return; }
   const body = {
     payload: current.payload, mode: $('e-mode').value, amount: $('e-amount').value.trim(),
     fee: $('e-fee').value, fee_value: $('e-fee-value').value.trim(),
@@ -172,12 +273,22 @@ $('btn-generate').addEventListener('click', async () => {
     postal: $('e-postal').value, set_postal: true,
     country: $('e-country').value, set_country: true,
     mcc: $('e-mcc').value, set_mcc: true,
-    tag62,
   };
+  // Tag 62 hanya dikirim bila toggle dicentang. Tidak dicentang = kunci
+  // tag62 tidak ada di body, jadi server mempertahankan Tag 62 asli.
+  if ($('e-tag62-toggle').checked) {
+    const orig = current.tag62 || {};
+    const tag62 = {};
+    tag62Fields.forEach((k) => {
+      const v = $('e-t62-' + k).value.trim();
+      if (v && v !== (orig[k] || '')) tag62[k] = v;   // diubah / baru
+      else if (!v && orig[k]) tag62[k] = '-';          // dikosongkan = hapus
+    });
+    body.tag62 = tag62;
+  }
   try {
     const p = await api('/api/convert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     result = p;
-    $('step3').classList.add('on');
     show($('result-empty'), false); show($('result-box'), true);
     $('r-qr').src = '/api/qr?payload=' + encodeURIComponent(p.payload) + '&size=512';
     $('r-merchant').textContent = p.merchant;
@@ -189,14 +300,14 @@ $('btn-generate').addEventListener('click', async () => {
     $('p-merchant').textContent = p.merchant; $('p-city').textContent = p.city;
     $('p-amount').textContent = p.amount ? fmtRp(p.amount) : '';
     $('p-qr').src = '/api/qr?payload=' + encodeURIComponent(p.payload) + '&size=512';
-    document.getElementById('card-result').scrollIntoView({ behavior: 'smooth' });
-  } catch (e) { msg($('read-msg'), '✗ Gagal generate: ' + e.message, false); }
+    showCard('card-result');
+  } catch (e) { msg($('edit-msg'), '✗ Gagal generate: ' + e.message, false); }
 });
-$('btn-reset').addEventListener('click', () => { if (original) applyParsed(original, 'teks'); });
+$('btn-reset').addEventListener('click', () => { if (original) { applyParsed(original, 'teks'); showCard('card-edit'); } });
 $('btn-copy').addEventListener('click', async () => {
   if (!result) return;
   await navigator.clipboard.writeText(result.payload);
-  msg($('read-msg'), '✓ Payload disalin.', true);
+  msg($('result-msg'), '✓ Payload disalin.', true);
 });
 function download(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); }
 $('btn-dl-png').addEventListener('click', () => { if (result) download('/api/qr?payload=' + encodeURIComponent(result.payload) + '&size=1024', 'qris-dynamic-' + result.merchant + '.png'); });
@@ -207,7 +318,7 @@ $('btn-wa').addEventListener('click', () => {
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
   alert('WhatsApp hanya bisa mengirim teks (wa.me tidak bisa melampirkan gambar). Gambar QR bisa di-download lalu dilampirkan manual.');
 });
-$('btn-print').addEventListener('click', () => document.getElementById('card-print').scrollIntoView({ behavior: 'smooth' }));
+$('btn-print').addEventListener('click', () => showCard('card-print'));
 $('btn-print-page').addEventListener('click', () => window.print());
 $('r-use-logo').addEventListener('change', (e) => {
   show($('r-logo'), e.target.checked);
@@ -215,6 +326,13 @@ $('r-use-logo').addEventListener('change', (e) => {
 });
 
 // ---- Tersimpan ----
+async function updateSavedCount() {
+  try {
+    const j = await api('/api/saved');
+    const n = (j.items || []).length;
+    $('nav-saved-count').textContent = n ? '(' + n + ')' : '';
+  } catch (e) { /* jumlah di menu tidak kritis; biarkan kosong */ }
+}
 async function loadSaved() {
   try {
     const q = $('saved-search').value.trim();
@@ -222,7 +340,7 @@ async function loadSaved() {
     const j = await api('/api/saved?q=' + encodeURIComponent(q) + '&mode=' + encodeURIComponent(mode));
     const list = $('saved-list');
     list.innerHTML = '';
-    if (!j.items || !j.items.length) { list.innerHTML = '<div class="empty">Belum ada QRIS tersimpan.</div>'; return; }
+    if (!j.items || !j.items.length) { list.innerHTML = '<div class="empty">Belum ada QRIS tersimpan.</div>'; updateSavedCount(); return; }
     j.items.forEach((it) => {
       const d = document.createElement('div');
       d.className = 'saved-card';
@@ -248,6 +366,7 @@ async function loadSaved() {
       });
       list.appendChild(d);
     });
+    updateSavedCount();
   } catch (e) { msg($('saved-msg'), '✗ ' + e.message, false); }
 }
 $('saved-search').addEventListener('input', loadSaved);
@@ -264,6 +383,9 @@ $('import-file').addEventListener('change', async () => {
     loadSaved();
   } catch (e) { msg($('saved-msg'), '✗ ' + e.message, false); }
 });
+
+// Kartu awal: 01 Baca QRIS.
+showCard('card-read');
 loadSaved();
 
 // PWA: daftarkan service worker bila ada.

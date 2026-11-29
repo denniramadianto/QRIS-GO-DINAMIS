@@ -1,15 +1,24 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f1f5f9;color:#0f172a;padding:12px;line-height:1.45}
 .top,.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin:0 auto 14px;max-width:960px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.top{position:sticky;top:8px;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;box-shadow:0 2px 10px rgba(15,23,42,.08)}
+.hamb{flex:0 0 auto;width:44px;height:44px;min-width:44px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:20px;font-weight:800;color:#0f766e;cursor:pointer}
+.brand{flex:1;min-width:0}
 .logo{font-size:24px;font-weight:800;color:#0f766e}.logo span{color:#0ea5e9}
 .sub{font-size:13px;color:#64748b}
 .badge{background:#dcfce7;color:#166534;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
 .pill{background:#eff6ff;color:#1d4ed8;font-size:12px;padding:5px 10px;border-radius:999px;white-space:nowrap}
-.steps{display:flex;gap:8px;margin:0 auto 14px;max-width:960px;flex-wrap:wrap}
-.step{flex:1;min-width:90px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 10px;text-align:center;font-size:12px;font-weight:700}
-.step.on{background:#0f766e;color:#fff}
-.step small{display:block;font-weight:400;opacity:.85}
+/* Sidepanel hamburger: geser dari kiri, overlay gelap di belakangnya. */
+.nav-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50}
+.sidepanel{position:fixed;top:0;left:0;bottom:0;width:280px;max-width:85vw;background:#fff;z-index:60;transform:translateX(-102%);transition:transform .22s ease-out;box-shadow:2px 0 16px rgba(15,23,42,.25);padding:16px;display:flex;flex-direction:column}
+.sidepanel.open{transform:translateX(0)}
+.side-head{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:12px}
+.nav-close{width:44px;height:44px;min-width:44px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:16px;cursor:pointer}
+.nav-item{display:block;width:100%;text-align:left;padding:12px 14px;min-height:44px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;font-size:14px;font-weight:700;color:#0f172a;cursor:pointer;margin-bottom:8px}
+.nav-item.on{background:#0f766e;color:#fff;border-color:#0f766e}
+.nav-count{color:#64748b;font-weight:400}
+.nav-item.on .nav-count{color:#ccfbf1}
+.side-note{font-size:12px;color:#94a3b8;margin-top:auto;line-height:1.5}
 .card h2{font-size:17px;margin-bottom:4px}.card h2 b{color:#0f766e}
 .card p{font-size:13px;color:#64748b;margin-bottom:12px}
 .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
@@ -40,6 +49,17 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px}
 .field input,.field select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;min-height:42px}
 .field input:disabled{background:#f1f5f9;color:#64748b}
 .field small{color:#94a3b8;font-size:11px}
+.field small.ok{color:#166534;font-weight:700;font-size:12px}
+.field small.warn{color:#b45309;font-weight:700;font-size:12px}
+.mcc-list-btn{margin-top:8px;min-height:42px;flex:0 0 auto;width:100%}
+.mcc-panel{margin-top:8px;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc}
+.mcc-panel .search{margin-bottom:8px}
+#mcc-list{max-height:260px;overflow-y:auto}
+.mcc-item{display:block;width:100%;text-align:left;padding:10px 12px;min-height:42px;border:none;border-bottom:1px solid #e2e8f0;background:#fff;font-size:13px;cursor:pointer}
+.mcc-item:last-child{border-bottom:none}
+.mcc-item:hover,.mcc-item:focus{background:#ccfbf1}
+.check-opt{display:block;font-size:14px;font-weight:700;color:#0f172a;margin:14px 0 0;min-height:42px;cursor:pointer}
+.check-opt input{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:#0f766e}
 .result{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
 .qrbox{position:relative;border:1px solid #e2e8f0;border-radius:12px;padding:12px;text-align:center}
 .qrbox img{width:240px;height:240px;display:block}
@@ -74,11 +94,14 @@ footer{max-width:960px;margin:0 auto;text-align:center;color:#94a3b8;font-size:1
   th{width:110px}
   .qrbox img{width:220px;height:220px}
   .btn{min-width:100%}
-  .step{min-width:70px;font-size:11px}
+  .logo{font-size:19px}
+  .sub{font-size:11px}
+  .pill{display:none}
 }
 @media print{
   body{background:#fff}
-  .top,.steps,#card-read,#card-info,#card-edit,#card-saved,footer{display:none!important}
-  #card-print{border:none}
+  .top,.sidepanel,.nav-overlay,footer{display:none!important}
+  .card{display:none!important}
+  #card-print{display:block!important;border:none}
   .print-opts{display:none}
 }
