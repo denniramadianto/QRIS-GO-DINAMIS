@@ -86,6 +86,20 @@ func (c *CLI) askYesNo(prompt string, defYes bool) bool {
 	return ans == "y" || ans == "ya" || ans == "Y"
 }
 
+// pauseToMenu menahan layar hasil sampai user menekan Enter, supaya
+// hasil tidak langsung terhapus oleh clear screen saat menu digambar
+// ulang (drawMenuString selalu diawali "\033[H\033[2J"). Hanya di
+// terminal interaktif; di mode pipe tidak ada clear screen, jadi
+// tidak perlu jeda (dan jeda di pipe akan memakan baris input
+// berikutnya).
+func (c *CLI) pauseToMenu() {
+	if isPipe() {
+		return
+	}
+	fmt.Fprint(c.Out, "Tekan Enter untuk kembali ke menu...")
+	_, _ = c.readLine()
+}
+
 // PrintParsed prints the full parsed info, like the web Step 02 table.
 // Nilai panjang dibungkus ke lebar terminal supaya tidak wrap di tengah kata.
 func (c *CLI) PrintParsed(p *qris.Parsed) {
@@ -230,6 +244,40 @@ func (c *CLI) SaveOutputs(p *qris.Parsed, logoPath string) {
 	c.lastSaved = key
 	c.printf("    File: %s%s", pngPath, logoNote(logoPath))
 	c.printf("          %s (tanpa logo)", svgPath)
+}
+
+// parseKeepOrDelete menafsirkan jawaban pertanyaan simpan/hapus hasil
+// menu 2. "" (Enter saja) = simpan — default yang aman. Mengembalikan
+// (simpan, valid); jawaban yang tidak dikenal valid=false supaya
+// penanya bisa tanya ulang, bukan menebak.
+func parseKeepOrDelete(ans string) (bool, bool) {
+	switch strings.ToLower(strings.TrimSpace(ans)) {
+	case "", "s", "simpan", "y", "ya":
+		return true, true
+	case "h", "hapus":
+		return false, true
+	default:
+		return false, false
+	}
+}
+
+// deleteQRFiles menghapus PERMANEN file PNG + SVG hasil untuk p dari
+// hasil/ (os.Remove, tanpa trash/recycle). Hanya dua file itu —
+// tidak pernah file lain. Mengembalikan daftar file yang benar-benar
+// terhapus. Penanda dedup lastSaved ikut direset supaya convert yang
+// sama bisa disimpan lagi bila user membuat ulang.
+func (c *CLI) deleteQRFiles(p *qris.Parsed) []string {
+	pngPath, svgPath := qrOutputPaths(p)
+	var deleted []string
+	for _, f := range []string{pngPath, svgPath} {
+		if err := os.Remove(f); err == nil {
+			deleted = append(deleted, f)
+		}
+	}
+	if strings.HasPrefix(c.lastSaved, p.Payload+"|") {
+		c.lastSaved = ""
+	}
+	return deleted
 }
 
 func logoNote(logo string) string {

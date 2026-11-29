@@ -139,7 +139,20 @@ ketik `-` untuk mengosongkan).
 
 Hasilnya: QR tampil di terminal sebagai blok, plus merchant + nominal tebal
 + payload lengkap. File PNG + SVG tersimpan otomatis di `hasil/`
-(tanpa logo di terminal).
+(tanpa logo di terminal). Di layar HP yang sempit (< 73 kolom) QR teks
+tidak ditampilkan — yang tampil pesan + path file PNG-nya.
+
+Setelah hasil tampil, kamu ditanya dulu sebelum kembali ke menu:
+
+```
+[?] Simpan hasil ini? [S]impan / [H]apus permanen [S]:
+```
+
+- **Enter / S = simpan** — file PNG + SVG di `hasil/` tetap ada.
+- **H = hapus permanen** — kedua file hasil ini dihapus dari `hasil/`
+  (tanpa trash, tanpa konfirmasi kedua). QRIS yang sedang dimuat di sesi
+  tetap ada — masih bisa dicetak ulang (menu 4) atau diubah lagi (menu 2)
+  sampai program ditutup.
 
 ### Menu 3 — QRIS Tersimpan
 

@@ -198,6 +198,7 @@ func (c *CLI) menuReadQRIS() {
 	input := c.ask("Payload / path gambar", "")
 	if input == "" {
 		fmt.Println("  Batal.")
+		c.pauseToMenu()
 		return
 	}
 	var payload, src string
@@ -205,6 +206,7 @@ func (c *CLI) menuReadQRIS() {
 		text, err := qrcodegen.DecodeImage(input)
 		if err != nil {
 			fmt.Println("  Gagal baca gambar:", err)
+			c.pauseToMenu()
 			return
 		}
 		payload, src = text, "upload"
@@ -214,6 +216,7 @@ func (c *CLI) menuReadQRIS() {
 	p, err := qris.Parse(payload)
 	if err != nil {
 		fmt.Println("  QRIS tidak valid:", err)
+		c.pauseToMenu()
 		return
 	}
 	c.Last, c.LastSrc = p, src
@@ -311,6 +314,47 @@ func (c *CLI) menuMakeDynamic() {
 	c.Last = np
 	c.PrintQRResult(np)
 	c.SaveOutputs(np, "")
+	c.promptKeepResult(np)
+}
+
+// promptKeepResult menanyakan nasib file hasil menu 2 setelah hasil
+// ditampilkan. Pertanyaan ini sekaligus menjadi jeda: hasil tetap
+// terlihat sampai user menjawab, baru setelah itu kembali ke menu
+// utama. Default = simpan (Enter saja), supaya tidak ada hapus yang
+// tidak sengaja. Setelah jawaban, konfirmasi singkat ditampilkan lalu
+// ditahan sekali lagi (pauseToMenu) supaya konfirmasi itu ikut
+// terlihat, bukan langsung terhapus oleh gambar ulang menu.
+// c.Last di memori sesi tetap dipertahankan apa pun jawabannya — yang
+// dihapus permanen hanya file di hasil/, bukan QRIS yang sedang
+// dimuat (masih bisa dicetak ulang dari menu 4 atau diubah lagi dari
+// menu 2 selama sesi berjalan).
+func (c *CLI) promptKeepResult(p *qris.Parsed) {
+	if isPipe() {
+		return
+	}
+	for {
+		ans := c.ask("Simpan hasil ini? [S]impan / [H]apus permanen", "S")
+		keep, ok := parseKeepOrDelete(ans)
+		if !ok {
+			say("Jawaban tidak dikenal — ketik S untuk simpan, H untuk hapus permanen.")
+			continue
+		}
+		if keep {
+			pngPath, svgPath := qrOutputPaths(p)
+			c.printf("  [✓] Tersimpan di hasil/ (%s + %s)", filepath.Base(pngPath), filepath.Base(svgPath))
+		} else {
+			deleted := c.deleteQRFiles(p)
+			if len(deleted) == 0 {
+				c.printf("  Hasil dihapus permanen (file tidak ditemukan).")
+			} else {
+				for _, f := range deleted {
+					c.printf("  Hasil dihapus permanen: %s.", f)
+				}
+			}
+		}
+		c.pauseToMenu()
+		return
+	}
 }
 
 // savedLineW merangkai satu baris pendek per item tersimpan,
@@ -329,6 +373,7 @@ func (c *CLI) menuSaved() {
 	items := c.Store.Search(query, "", "")
 	if len(items) == 0 {
 		fmt.Println("  Belum ada QRIS tersimpan.")
+		c.pauseToMenu()
 		return
 	}
 	for i, it := range items {
@@ -342,6 +387,7 @@ func (c *CLI) menuSaved() {
 		n, err := strconv.Atoi(numStr)
 		if err != nil || n < 1 || n > len(items) {
 			fmt.Println("  Nomor tidak valid.")
+			c.pauseToMenu()
 			return
 		}
 		it := items[n-1]
@@ -360,6 +406,7 @@ func (c *CLI) menuSaved() {
 			if c.askYesNo(fmt.Sprintf("Yakin hapus %q?", it.Name), false) {
 				if err := c.Store.Delete(it.Name); err != nil {
 					fmt.Println(" ", err)
+					c.pauseToMenu()
 					return
 				}
 				fmt.Printf("  [✓] %q dihapus.\n", it.Name)
@@ -371,15 +418,26 @@ func (c *CLI) menuSaved() {
 			if newName != it.Name {
 				if err := c.Store.Rename(it.Name, newName); err != nil {
 					fmt.Println(" ", err)
+					c.pauseToMenu()
 					return
 				}
 				fmt.Printf("  [✓] Nama diubah jadi %q.\n", newName)
 			}
 		}
 	}
+	// Hasil aksi (Pakai/Hapus/Edit nama) dicetak setelah prompt terakhir,
+	// jadi perlu ditahan — kalau tidak, langsung terhapus oleh gambar
+	// ulang menu. Aksi "0" (Kembali) tidak mencetak apa-apa, tidak
+	// perlu jeda.
+	if act == "1" || act == "2" || act == "3" {
+		c.pauseToMenu()
+	}
 }
 
 func (c *CLI) menuPrint() {
+	// Semua jalur keluar menu ini mencetak hasil/pesan setelah prompt
+	// terakhir, jadi semuanya perlu ditahan sebelum menu digambar ulang.
+	defer c.pauseToMenu()
 	fmt.Println("\n── 4. Cetak / Standee ──")
 	if c.Last == nil {
 		say("Belum ada QRIS. Pilih menu 1 atau 3 dulu untuk memuat QRIS.")
@@ -448,15 +506,18 @@ func (c *CLI) menuExportImport() {
 		data, err := c.Store.Export()
 		if err != nil {
 			fmt.Println(" ", err)
+			c.pauseToMenu()
 			return
 		}
 		path := "hasil/backup-qris-" + nowStamp() + ".json"
 		_ = os.MkdirAll("hasil", 0o755)
 		if err := os.WriteFile(path, data, 0o600); err != nil {
 			fmt.Println(" ", err)
+			c.pauseToMenu()
 			return
 		}
 		say("  [✓] Backup tersimpan di " + path + " (jangan bagikan sembarangan — berisi PAN/NMID).")
+		c.pauseToMenu()
 	case "2":
 		path := c.ask("Path file JSON backup", "")
 		if path == "" {
@@ -465,14 +526,17 @@ func (c *CLI) menuExportImport() {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			fmt.Println("  Gagal baca file:", err)
+			c.pauseToMenu()
 			return
 		}
 		overwrite := c.askYesNo("Timpa nama yang sama bila ada?", false)
 		res, err := c.Store.Import(data, overwrite)
 		if err != nil {
 			fmt.Println(" ", err)
+			c.pauseToMenu()
 			return
 		}
 		fmt.Printf("  [✓] Diimpor %d, dilewati %d (duplikat / tidak valid).\n", res.Imported, res.Skipped)
+		c.pauseToMenu()
 	}
 }
