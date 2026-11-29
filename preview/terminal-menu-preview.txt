@@ -1,0 +1,44 @@
+╔═══════════════════════════════════════════════════════════════════╗
+║ QRIS-GO-DINAMIS  •  CLI v1.0  •  Go                               ║
+║ Menu Interaktif — tanpa ketik perintah                            ║
+╚═══════════════════════════════════════════════════════════════════╝
+
+  Pilih dengan panah ↑ ↓ lalu Enter, atau ketik angka + Enter
+
+  ┌───────────────────────────────────────────────────────────┐
+> 1. Baca QRIS Baru      — tempel payload / file gambar
+  2. Buat QRIS Dinamis   — nominal + fee, jadi QR baru
+  3. QRIS Tersimpan      — pakai lagi / cari / hapus
+  4. Cetak / Standee     — A5 / A6 / stiker, export PDF
+  5. Export / Import     — backup 1 file JSON
+  6. Jalankan Web Lokal  — buka localhost:8080 di HP
+  7. Keluar
+  └───────────────────────────────────────────────────────────┘
+
+  ↑↓ pilih   Enter buka   1-7 loncat   q keluar
+
+  ── Contoh: pilih 1 ──
+
+  [?] Tempel payload QRIS (atau pilih file gambar):
+      00020101021126660017ID.CO.EXAMPLE.WWW011893600014...
+
+  [✓] QRIS berhasil dibaca  •  CRC Valid (9BEC)
+      Merchant : TOKO CONTOH
+      Kota     : JAKARTA  •  10110
+      MCC      : 5812  Restaurant
+      Mode     : Static (11)  →  mau dijadikan Dynamic?
+
+  [?] Simpan QRIS ini? [Y/n] Y
+  [?] Nama simpan: TOKO CONTOH
+  [✓] Tersimpan sebagai "TOKO CONTOH"
+
+  ── Lalu pilih 2, isi nominal ──
+
+  [?] Nominal (Rp): 25000
+  [?] Fee: [0] Tanpa  [1] Prompt  [2] Tetap  [3] %  → 0
+  [✓] QRIS Dinamis jadi — Rp25.000  •  CRC 22C6
+      File: hasil/qris-toko-contoh-25000.png  (tanpa logo)
+
+  Catatan: perintah manual tetap ada buat otomasi / bot,
+  mis. qris-go-dinamis convert --amount 25000
+  tapi sehari-hari cukup pakai menu di atas.

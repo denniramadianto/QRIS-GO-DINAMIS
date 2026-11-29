@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRIS-GO-DINAMIS — Ubah QRIS Statis jadi Dinamis</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="logo">QRIS<span>-GO-</span>DINAMIS</div>
+    <div class="sub">Ubah QRIS statis jadi dinamis — lokal, tanpa server, tanpa akun</div>
+  </div>
+  <div><span class="badge">● Lokal 100%</span> <span class="pill">Go • v1.0</span></div>
+</header>
+
+<nav class="steps" aria-label="Langkah">
+  <div class="step on">01 <small>Baca QRIS</small></div>
+  <div class="step" id="step2">02 <small>Lihat &amp; Ubah</small></div>
+  <div class="step" id="step3">03 <small>Hasil QRIS</small></div>
+  <div class="step">04 <small>Tersimpan</small></div>
+  <div class="step">05 <small>Cetak</small></div>
+</nav>
+
+<main>
+<section class="card" id="card-read">
+  <h2><b>01</b> — Baca QRIS</h2>
+  <p>Masukkan QRIS original kamu. Diproses lokal di perangkat ini, tidak di-upload ke server mana pun.</p>
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-tab="camera">📷 Kamera</button>
+    <button class="tab" data-tab="upload">🖼️ Upload Gambar</button>
+    <button class="tab" data-tab="text">⌨️ Teks Payload</button>
+  </div>
+  <div id="tab-camera" class="tabpanel">
+    <video id="camera" playsinline muted></video>
+    <div class="row">
+      <button class="btn blue" id="btn-camera">Mulai Kamera</button>
+      <button class="btn" id="btn-capture">Ambil &amp; Baca QR</button>
+      <button class="btn" id="btn-stop-camera">Stop Kamera</button>
+    </div>
+    <p class="note">Kamera memakai <code>getUserMedia</code> di browser. Bila browser mendukung BarcodeDetector, QR dibaca langsung di HP; bila tidak, satu frame dikirim ke server lokal (<code>/api/decode</code>) untuk dibaca — tetap di perangkat ini.</p>
+  </div>
+  <div id="tab-upload" class="tabpanel hidden">
+    <label class="drop" for="file-input">Drag foto QRIS ke sini<br>atau <b>klik untuk memilih foto</b> dari perangkat<br><span>🔒 Diproses langsung di browser / server lokal</span></label>
+    <input type="file" id="file-input" accept="image/png,image/jpeg" hidden>
+    <p class="note">File gambar tidak disimpan di server — hanya dibaca QR-nya lalu dibuang.</p>
+  </div>
+  <div id="tab-text" class="tabpanel hidden">
+    <textarea id="payload-input" placeholder="Tempel payload QRIS, mis. 00020101021126..." rows="4"></textarea>
+    <div class="counter"><span id="char-count">0</span> karakter</div>
+  </div>
+  <div class="row"><button class="btn blue" id="btn-load">Load QRIS</button></div>
+  <div id="read-msg" class="msg hidden"></div>
+  <div id="save-prompt" class="save hidden">
+    <b>💾 Simpan QRIS ini?</b> — supaya bisa dipanggil lagi tanpa scan ulang.
+    <input id="save-name" placeholder="Nama simpan, mis. TOKO CONTOH - DANA">
+    <div class="row">
+      <button class="btn green" id="btn-save-yes">Ya, simpan dengan nama ini</button>
+      <button class="btn" id="btn-save-no">Tidak, lanjut saja</button>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="card-info">
+  <h2><b>02</b> — Data Hasil Scan (lengkap)</h2>
+  <p>Semua field terbaca dari payload, termasuk tag 62.</p>
+  <div id="info-empty" class="empty">Belum ada QRIS yang dibaca. Load QRIS di langkah 01 dulu.</div>
+  <table id="info-table" class="hidden">
+    <tr><th>Merchant</th><td id="i-merchant"></td></tr>
+    <tr><th>Kota / Kode Pos</th><td id="i-city"></td></tr>
+    <tr><th>Mata Uang</th><td id="i-currency"></td></tr>
+    <tr><th>Kategori (MCC)</th><td id="i-mcc"></td></tr>
+    <tr><th>Issuer</th><td id="i-issuer"></td></tr>
+    <tr><th>NMID</th><td id="i-nmid"></td></tr>
+    <tr><th>Nominal</th><td id="i-amount"></td></tr>
+    <tr><th>Fee / Tip</th><td id="i-fee"></td></tr>
+    <tr><th>CRC</th><td id="i-crc"></td></tr>
+    <tr><th>Tag 62 — Data Tambahan</th><td id="i-tag62"></td></tr>
+    <tr><th>Raw TLV</th><td><pre id="i-raw"></pre></td></tr>
+  </table>
+</section>
+
+<section class="card" id="card-edit">
+  <h2><b>02b</b> — Ubah Data</h2>
+  <p>Form terisi otomatis dari hasil scan. Yang <b>dikunci</b>: PAN / Merchant ID / NMID (identitas penerima uang) — tampil tapi tidak bisa diubah.</p>
+  <div class="grid">
+    <div class="field"><label>Merchant Name — maks 25</label><input id="e-merchant" maxlength="25"><small id="e-merchant-count"></small></div>
+    <div class="field"><label>City Name — maks 15</label><input id="e-city" maxlength="15"><small id="e-city-count"></small></div>
+    <div class="field"><label>Postal Code — angka, maks 10</label><input id="e-postal" inputmode="numeric" maxlength="10"><small>Opsional</small></div>
+    <div class="field"><label>Merchant Category (MCC)</label><input id="e-mcc" inputmode="numeric" maxlength="4"><small id="e-mcc-name"></small></div>
+    <div class="field"><label>Negara (2 huruf)</label><input id="e-country" maxlength="2"></div>
+    <div class="field"><label>Mode</label><select id="e-mode"><option value="dynamic">Dynamic — nominal tetap (12)</option><option value="static">Static — nominal diisi pembeli (11)</option></select></div>
+    <div class="field"><label>Nominal Pembayaran — maks Rp10.000.000</label><input id="e-amount" inputmode="numeric"><small id="e-amount-text"></small></div>
+    <div class="field"><label>Biaya Layanan / Fee</label><select id="e-fee"><option value="none">Tanpa biaya</option><option value="prompt">Tip diminta ke pembeli</option><option value="fixed">Nominal tetap (Rp)</option><option value="percent">Persentase (%)</option></select><input id="e-fee-value" inputmode="numeric" placeholder="Nilai fee" class="hidden"></div>
+    <div class="field"><label>Tag 62 — Terminal Label</label><input id="e-t62-07" maxlength="25"></div>
+    <div class="field"><label>Tag 62 — Bill Number</label><input id="e-t62-01" maxlength="25"></div>
+    <div class="field"><label>Tag 62 — Store Label</label><input id="e-t62-03" maxlength="25"></div>
+    <div class="field"><label>Tag 62 — Reference Label</label><input id="e-t62-05" maxlength="25"></div>
+    <div class="field"><label>PAN (terkunci)</label><input id="e-pan" disabled></div>
+    <div class="field"><label>NMID (terkunci)</label><input id="e-nmid" disabled></div>
+  </div>
+  <div class="row"><button class="btn blue" id="btn-generate">Generate QRIS</button><button class="btn" id="btn-reset">Reset ke Asli</button></div>
+</section>
+
+<section class="card" id="card-result">
+  <h2><b>03</b> — Hasil QRIS Dinamis</h2>
+  <p>QR di bawah ini dibuat dari payload hasil convert. Logo di tengah hanya muncul di file gambar bila diaktifkan.</p>
+  <div id="result-empty" class="empty">Belum ada hasil. Ubah data lalu tekan Generate QRIS.</div>
+  <div id="result-box" class="hidden">
+    <div class="result">
+      <div class="qrbox"><img id="r-qr" alt="QR dinamis"><div class="logodot" id="r-logo" hidden>Q</div></div>
+      <div class="result-info">
+        <div id="r-merchant" class="r-merchant"></div>
+        <div id="r-city" class="r-city"></div>
+        <div id="r-amount" class="big"></div>
+        <div id="r-fee"></div>
+        <label class="logo-opt"><input type="checkbox" id="r-use-logo"> Tambah logo di tengah QR (file gambar saja)</label>
+        <input type="file" id="r-logo-file" accept="image/png,image/jpeg" hidden>
+        <div class="row">
+          <button class="btn blue" id="btn-copy">Copy</button>
+          <button class="btn green" id="btn-dl-png">Download PNG</button>
+          <button class="btn" id="btn-dl-svg">Download SVG</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="btn-wa">↗ Bagikan WhatsApp</button>
+          <button class="btn dark" id="btn-print">🖨️ Cetak A5 / A6</button>
+        </div>
+        <p class="note">Bagikan WhatsApp hanya mengirim <b>teks</b> (wa.me tidak bisa melampirkan gambar). Untuk kirim gambar QR, pakai tombol Download PNG lalu lampirkan manual, atau pakai Share Sheet di HP.</p>
+      </div>
+    </div>
+    <div class="mono" id="r-payload"></div>
+  </div>
+</section>
+
+<section class="card" id="card-saved">
+  <h2><b>04</b> — QRIS Tersimpan</h2>
+  <p>Cari, pakai lagi, edit nama, hapus, atau backup 1 file JSON. Data hanya tersimpan lokal di <code>data/saved-qris.json</code>.</p>
+  <input class="search" id="saved-search" placeholder="🔍 Cari nama / merchant / kota…">
+  <div class="row filters">
+    <select id="saved-filter-mode"><option value="-">Semua mode</option><option>Static</option><option>Dynamic</option></select>
+    <button class="btn" id="btn-export">⬇ Export JSON</button>
+    <button class="btn" id="btn-import">⬆ Import JSON</button>
+    <input type="file" id="import-file" accept="application/json" hidden>
+  </div>
+  <div id="saved-list"></div>
+  <div id="saved-msg" class="msg hidden"></div>
+</section>
+
+<section class="card" id="card-print">
+  <h2><b>05</b> — Cetak / Standee</h2>
+  <p>Template cetak: QR besar, merchant, nominal, logo. Export PDF via Print / Save as PDF di browser.</p>
+  <div class="print-wrap">
+    <div class="printbox" id="print-box">
+      <div class="p-merchant" id="p-merchant">TOKO CONTOH</div>
+      <div class="p-city" id="p-city">JAKARTA</div>
+      <img id="p-qr" alt="QR cetak">
+      <div class="p-amount" id="p-amount">Rp25.000</div>
+      <div class="p-note">Scan dengan GoPay / OVO / DANA / bank apa saja</div>
+    </div>
+    <div class="print-opts">
+      <b>Pilih ukuran:</b><br>
+      <label><input type="radio" name="psize" value="A5" checked> A5</label>
+      <label><input type="radio" name="psize" value="A6"> A6</label>
+      <label><input type="radio" name="psize" value="Stiker"> Stiker 100×100</label><br><br>
+      <b>Isi cetak:</b><br>
+      <label><input type="checkbox" checked disabled> Logo</label>
+      <label><input type="checkbox" checked disabled> Nominal</label>
+      <label><input type="checkbox" checked disabled> Nama merchant</label><br><br>
+      <button class="btn dark" id="btn-print-page">🖨️ Print / Save as PDF</button>
+      <p class="note">Nominal di cetakan harus sama dengan nominal QR dinamis. Kalau harga berubah, generate ulang lalu cetak lagi. Uji scan setelah print — QR butuh quiet zone yang cukup.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  QRIS-GO-DINAMIS • Go, 1 binary, jalan di localhost:8080 (Termux / Windows / Linux / Mac) • Semua proses lokal.
+  <br>Ini BUKAN payment gateway: tidak mengecek status pembayaran dan tidak menerbitkan QRIS baru. Hanya untuk QRIS milik sendiri.
+  <br>PWA (Add to Home Screen) tidak menggantikan server — server tetap harus jalan di localhost:8080.
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

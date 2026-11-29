@@ -1,0 +1,7 @@
+QRIS-GO-DINAMIS — Preview UI Web (data contoh sintetis TOKO CONTOH)
+01 Baca: Kamera / Upload / Teks, Load QRIS, prompt Simpan + nama.
+02 Lihat: Merchant TOKO CONTOH, JAKARTA 10110, IDR 360, MCC 5812, NMID ID1020012345678, CRC Valid 9BEC, Tag 62 Terminal A01.
+02b Ubah: Merchant maks 25, Kota maks 15, Kode Pos maks 10 angka, Mode Dynamic/Static, Nominal maks Rp10jt, Fee Tanpa/Tetap/Persen/Tip, Tag 62.
+03 Hasil: QR dinamis Rp25.000, CRC 22C6, Copy, Download PNG/SVG, Bagikan WhatsApp, Cetak A5/A6.
+04 Tersimpan: Cari, Pakai, Edit nama, Hapus (konfirmasi), Export/Import JSON.
+05 Cetak: template A5/A6/Stiker, Export PDF / Print.

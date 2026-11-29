@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>QRIS-GO-DINAMIS — Preview UI Web</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding:18px}
+.wrap{max-width:960px;margin:0 auto}
+.top{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:26px;font-weight:800;color:#0f766e}.logo span{color:#0ea5e9}
+.sub{font-size:13px;color:#64748b;margin-top:2px}
+.badge{background:#dcfce7;color:#166534;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
+.pill{background:#eff6ff;color:#1d4ed8;font-size:12px;padding:5px 10px;border-radius:999px;margin-left:6px}
+.steps{display:flex;gap:8px;margin:16px 0}
+.step{flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;font-size:12px;font-weight:700}
+.step.on{background:#0f766e;color:#fff}
+.step small{display:block;font-weight:400;opacity:.85;margin-top:2px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:17px;margin-bottom:4px}.card h2 b{color:#0f766e}
+.card p{font-size:13px;color:#64748b;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:700;background:#f8fafc}
+.tab.on{border-color:#0f766e;background:#ccfbf1;color:#0f766e}
+.drop{border:2px dashed #94a3b8;border-radius:12px;padding:22px;text-align:center;color:#475569;font-size:13px;background:#f8fafc}
+.drop b{color:#0ea5e9}
+textarea{width:100%;height:64px;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:10px;resize:none}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.btn{flex:1;text-align:center;padding:11px;border-radius:10px;font-weight:700;font-size:14px;border:1px solid #cbd5e1;background:#fff;min-width:140px}
+.btn.blue{background:#2563eb;color:#fff;border-color:#2563eb}
+.btn.green{background:#059669;color:#fff;border-color:#059669}
+.btn.dark{background:#0f172a;color:#fff;border-color:#0f172a}
+.ok{background:#dcfce7;color:#166534;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;margin-top:12px}
+.save{background:#fef9c3;border:1px solid #facc15;border-radius:12px;padding:14px;margin-top:12px}
+.save input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+th{color:#64748b;font-weight:600;width:170px}
+.tag{font-family:ui-monospace,Menlo,monospace;background:#f1f5f9;padding:2px 6px;border-radius:6px;font-size:12px}
+.okbadge{background:#dcfce7;color:#166534;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.dynbadge{background:#dbeafe;color:#1d4ed8;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px}
+.field input,.field select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+.field small{color:#94a3b8;font-size:11px}
+.result{display:flex;gap:20px;align-items:flex-start}
+.qrbox{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;text-align:center;position:relative;min-width:240px}
+.qrbox img{width:220px;height:220px;display:block;margin:0 auto}
+.logodot{position:absolute;left:50%;top:112px;transform:translate(-50%,-50%);width:44px;height:44px;background:#0f766e;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;border:3px solid #fff}
+.big{font-size:28px;font-weight:800;color:#0f766e}
+.mono{background:#0f172a;color:#a5f3fc;border-radius:10px;padding:12px;font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;margin-top:12px;line-height:1.5}
+.search{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:10px}
+.act{color:#2563eb;font-weight:700;margin-right:10px}.del{color:#dc2626;font-weight:700}
+.printbox{border:2px solid #0f172a;border-radius:12px;padding:18px;text-align:center;background:#fff}
+.printbox .qrmini{width:150px;height:150px;margin:10px auto;display:block;border:1px solid #e2e8f0;padding:6px}
+.note{font-size:12px;color:#64748b;margin-top:10px}
+.foot{text-align:center;color:#94a3b8;font-size:12px;padding:10px}
+</style></head><body><div class="wrap">
+<div class="top"><div><div class="logo">QRIS<span>-GO-</span>DINAMIS</div><div class="sub">Ubah QRIS statis jadi dinamis — lokal, tanpa server, tanpa akun</div></div><div><span class="badge">● Lokal 100%</span><span class="pill">Go • v1.0</span></div></div>
+
+<div class="steps">
+<div class="step on">01<small>Baca QRIS</small></div>
+<div class="step on">02<small>Lihat &amp; Ubah</small></div>
+<div class="step on">03<small>Hasil QRIS</small></div>
+<div class="step">04<small>Tersimpan</small></div>
+<div class="step">05<small>Cetak</small></div>
+</div>
+
+<div class="card"><h2><b>01</b> — Baca QRIS</h2><p>Masukkan QRIS original kamu. Diproses langsung di browser, tidak di-upload ke server.</p>
+<div class="tabs"><div class="tab on">📷 Kamera</div><div class="tab">🖼️ Upload Gambar</div><div class="tab">⌨️ Teks Payload</div></div>
+<div class="drop">Drag foto QRIS ke sini<br>atau <b>klik untuk memilih foto</b> dari perangkat<br><span style="font-size:12px">🔒 Diproses langsung di browser</span></div>
+<textarea readonly>00020101021126660017ID.CO.EXAMPLE.WWW011893600014000001234502120001234567890303UMI51440014ID.CO.QRIS.WWW0215ID10200123456780303UMI5204581253033605802ID5911TOKO CONTOH6007JAKARTA61051011062070703A0163049BEC</textarea>
+<div style="font-size:12px;color:#64748b;margin-top:4px">205 karakter &nbsp;•&nbsp; Payload contoh sintetis TOKO CONTOH (bukan QRIS asli)</div>
+<div class="row"><div class="btn blue">Load QRIS</div><div class="btn">Scan Kamera</div><div class="btn">Upload Gambar</div></div>
+<div class="ok">✓ QRIS berhasil dibaca. Silakan atur data merchant dan nominal.</div>
+<div class="save"><b>💾 Simpan QRIS ini?</b><span style="font-size:13px;color:#475569"> — supaya bisa dipanggil lagi tanpa scan ulang.</span>
+<input value="TOKO CONTOH - DANA">
+<div class="row" style="margin-top:0"><div class="btn green">Ya, simpan dengan nama ini</div><div class="btn">Tidak, lanjut saja</div></div></div>
+</div>
+
+<div class="card"><h2><b>02</b> — Data Hasil Scan (lengkap)</h2><p>Semua field terbaca dari payload, termasuk tag 62.</p>
+<table>
+<tr><th>Merchant</th><td><b>TOKO CONTOH</b> &nbsp;<span class="dynbadge">Dynamic</span></td></tr>
+<tr><th>Kota / Kode Pos</th><td>JAKARTA &nbsp;/&nbsp; 10110</td></tr>
+<tr><th>Mata Uang</th><td>IDR (360) &nbsp;•&nbsp; Negara ID</td></tr>
+<tr><th>Kategori (MCC)</th><td>5812 — Restaurant / Eating Places</td></tr>
+<tr><th>Issuer</th><td><span class="tag">26</span> ID.CO.EXAMPLE.WWW &nbsp;•&nbsp; <span class="tag">51</span> ID.CO.QRIS.WWW — NMID <b>ID1020012345678</b> — UMI</td></tr>
+<tr><th>Nominal</th><td><b>Rp25.000</b> &nbsp;•&nbsp; Mode awal: Static (11)</td></tr>
+<tr><th>Fee / Tip</th><td>Tanpa biaya (Rp 0)</td></tr>
+<tr><th>CRC</th><td><span class="okbadge">✓ Valid — 9BEC</span></td></tr>
+<tr><th>Tag 62 — Data Tambahan</th><td>07 Terminal Label: <b>A01</b> &nbsp;•&nbsp; 01 Bill Number: — &nbsp;•&nbsp; 03 Store Label: — &nbsp;•&nbsp; 05 Reference: — &nbsp;•&nbsp; 08 Purpose: —</td></tr>
+<tr><th>Raw TLV</th><td><span class="tag">00</span> 01 &nbsp;<span class="tag">01</span> 11 &nbsp;<span class="tag">26</span> … &nbsp;<span class="tag">51</span> … &nbsp;<span class="tag">52</span> 5812 &nbsp;<span class="tag">53</span> 360 &nbsp;<span class="tag">58</span> ID &nbsp;<span class="tag">59</span> TOKO CONTOH …</td></tr>
+</table></div>
+
+<div class="card"><h2><b>02b</b> — Ubah Data</h2><p>Form sudah terisi otomatis. Yang dikunci: PAN / Merchant ID / NMID (identitas penerima uang).</p>
+<div class="grid">
+<div class="field"><label>Merchant Name — maks 25</label><input value="TOKO CONTOH"><small>11 / 25 karakter</small></div>
+<div class="field"><label>City Name — maks 15</label><input value="JAKARTA"><small>7 / 15 karakter</small></div>
+<div class="field"><label>Postal Code — angka, maks 10</label><input value="10110"><small>Opsional</small></div>
+<div class="field"><label>Merchant Category (MCC)</label><select><option>5812 — Restaurant</option><option>5411 — Grocery Store</option><option>5499 — Food Store</option></select></div>
+<div class="field"><label>Mode</label><select><option>Dynamic — nominal tetap (12)</option><option>Static — nominal diisi pembeli (11)</option></select></div>
+<div class="field"><label>Nominal Pembayaran — maks Rp10.000.000</label><input value="25000"><small>Rp25.000</small></div>
+<div class="field"><label>Biaya Layanan / Fee</label><select><option>Tanpa biaya</option><option>Nominal tetap (Rp)</option><option>Persentase (%)</option><option>Tip diminta ke pembeli</option></select></div>
+<div class="field"><label>Tag 62 — Terminal Label</label><input value="A01"><small>Bill Number / Store Label bisa diisi di bawahnya</small></div>
+</div>
+<div class="row"><div class="btn blue">Generate QRIS</div><div class="btn">Reset ke Asli</div></div>
+</div>
+
+<div class="card"><h2><b>03</b> — Hasil QRIS Dinamis</h2><p>QR di bawah ini dari payload dinamis contoh (CRC 22C6, terverifikasi).</p>
+<div class="result">
+<div class="qrbox"><img src="qr-dynamic-25000.png" alt="QR dinamis"><div class="logodot">Q</div><div style="font-size:12px;color:#64748b;margin-top:6px">Logo di tengah (opsional)</div></div>
+<div style="flex:1"><div style="font-size:14px;font-weight:700">TOKO CONTOH</div><div style="font-size:13px;color:#64748b">JAKARTA • 10110</div><div class="big">Rp25.000</div><div style="font-size:13px">Biaya: Rp 0 &nbsp;•&nbsp; Total: <b>Rp25.000</b></div>
+<div class="row"><div class="btn blue">Copy</div><div class="btn green">Download PNG</div><div class="btn">Download SVG</div></div>
+<div class="row"><div class="btn">↗ Bagikan WhatsApp</div><div class="btn dark">🖨️ Cetak A5 / A6</div></div>
+</div></div>
+<div class="mono">00020101021226660017ID.CO.EXAMPLE.WWW011893600014000001234502120001234567890303UMI51440014ID.CO.QRIS.WWW0215ID10200123456780303UMI5204581253033605405250005802ID5911TOKO CONTOH6007JAKARTA61051011062070703A01630422C6</div>
+</div>
+
+<div class="card"><h2><b>04</b> — QRIS Tersimpan</h2><p>Cari, pakai lagi, edit nama, hapus, atau backup 1 file JSON.</p>
+<input class="search" value="" placeholder="🔍 Cari nama / merchant / kota…   (contoh: toko)">
+<table>
+<tr><th>Nama Simpan</th><th>Merchant</th><th>Kota</th><th>Mode</th><th>Aksi</th></tr>
+<tr><td><b>TOKO CONTOH - DANA</b></td><td>TOKO CONTOH</td><td>JAKARTA</td><td>Static</td><td><span class="act">Pakai</span><span class="act">✏️ Edit</span><span class="del">Hapus</span></td></tr>
+<tr><td><b>WARUNG BUDI</b></td><td>Warung Budi</td><td>Kota Bandung</td><td>Static</td><td><span class="act">Pakai</span><span class="act">✏️ Edit</span><span class="del">Hapus</span></td></tr>
+<tr><td><b>TOKO KELONTONG</b></td><td>Toko Kelontong</td><td>JAKARTA</td><td>Static</td><td><span class="act">Pakai</span><span class="act">✏️ Edit</span><span class="del">Hapus</span></td></tr>
+</table>
+<div class="row"><div class="btn">⬇ Export JSON</div><div class="btn">⬆ Import JSON</div><div class="btn">Hapus yang dipilih?</div></div>
+<div class="note">Hapus selalu pakai konfirmasi: “Yakin hapus [nama]?” — file tersimpan lokal di data/saved-qris.json, tidak di-upload.</div>
+</div>
+
+<div class="card"><h2><b>05</b> — Cetak / Standee (contoh A6)</h2><p>Template cetak: QR besar, merchant, nominal, logo. Export PDF, tinggal print.</p>
+<div style="display:flex;gap:16px"><div class="printbox" style="flex:1"><div style="font-weight:800">TOKO CONTOH</div><div style="font-size:12px;color:#64748b">JAKARTA</div><img class="qrmini" src="qr-dynamic-25000.png"><div style="font-size:22px;font-weight:800">Rp25.000</div><div style="font-size:12px">Scan dengan GoPay / OVO / DANA / bank apa saja</div><div style="font-size:11px;color:#64748b;margin-top:6px">QRIS • Bayar pakai QRIS</div></div>
+<div style="flex:1;font-size:13px;color:#475569"><b>Pilih ukuran:</b><br><br>◉ A5 &nbsp; ○ A6 &nbsp; ○ Stiker 100×100<br><br><b>Isi cetak:</b><br>☑ Logo &nbsp; ☑ Nominal &nbsp; ☑ Nama merchant<br><br><br><div class="btn dark" style="flex:none">⬇ Export PDF</div><div class="btn" style="flex:none;margin-top:8px">🖨️ Print</div></div></div>
+</div>
+
+<div class="foot">QRIS-GO-DINAMIS • Go, 1 binary, jalan di localhost:8080 (Termux / Windows / Linux / Mac) • Semua proses lokal — tidak mengecek status pembayaran, tidak menerbitkan QRIS baru.</div>
+</div></body></html>

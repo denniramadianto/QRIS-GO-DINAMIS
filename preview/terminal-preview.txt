@@ -1,0 +1,100 @@
+╔═══════════════════════════════════════════════════════════════════╗
+║ QRIS-GO-DINAMIS  •  CLI v1.0  •  Go                               ║
+║ Static → Dynamic  •  web: localhost:8080                          ║
+║ Termux / Windows / Linux / Mac                                    ║
+╚═══════════════════════════════════════════════════════════════════╝
+
+$ qris-go-dinamis --help
+  parse     Baca & tampilkan data QRIS
+  convert   Ubah statis → dinamis (+ nominal / fee)
+  saved     Lihat QRIS tersimpan
+  web       Jalankan web lokal di localhost:8080
+
+$ qris-go-dinamis parse
+[?] Tempel payload QRIS (atau --image qris.png):
+    00020101021126660017ID.CO.EXAMPLE.WWW011893600014...
+    * kamera hanya di web, bukan di terminal
+
+[✓] QRIS berhasil dibaca  •  CRC Valid (9BEC)
+    Merchant   : TOKO CONTOH
+    Kota       : JAKARTA
+    Kode Pos   : 10110
+    MCC        : 5812  Restaurant / Eating Places
+    Mata Uang  : IDR (360)
+    Mode       : Static (11)
+    Issuer     : ID.CO.EXAMPLE.WWW
+    NMID       : ID1020012345678  •  Kriteria: UMI
+    Tag 62     : 07 Terminal Label = A01
+               (tag 62 lengkap tampil di web: bill, store,
+                terminal, purpose, dll — bila ada di payload)
+
+[?] Simpan QRIS ini? [Y/n] Y
+[?] Nama simpan: TOKO CONTOH
+[✓] Tersimpan sebagai "TOKO CONTOH"
+
+$ qris-go-dinamis convert --amount 25000
+[?] Nominal (Rp): 25000
+[?] Mode: [1] Dinamis  [2] Statis  → 1
+[?] Fee/tip: [0] Tanpa  [1] Prompt  [2] Tetap  [3] %  → 0
+
+── Hasil: QRIS Dinamis ──
+    █▀▀▀▀▀█ █▄ ▄▄▄▄█ ▀▄  ▀▄▀▄█▄█  ▀▄    ▀▀▄▄▀█▀▄▄  █▄▀ ██ █▀▀▀▀▀█    
+    █ ███ █ ▄▄▀██ ▀▀ ██▀▄▀▀▄█▀▀ █▄ ██ ▀▀██  ▀▄▄ ▀ ▀▀███▀█ █ ███ █    
+    █ ▀▀▀ █  ▀▀▄▀▄ █ ▀ ▄▀▄ █▄█  █▀▀▀█▄▄█  ▀█▄█ ▀ ▄▄  ▄█▀  █ ▀▀▀ █    
+    ▀▀▀▀▀▀▀ █▄█ ▀ ▀▄▀▄█▄█▄▀ █▄▀ █ ▀ █▄█ █ ▀▄█ ▀▄▀▄▀ █ █ ▀ ▀▀▀▀▀▀▀    
+    █▄▀▀▄█▀▀▄█▄█▄▀▄▄▄▀▀▄█▀▄▄   ▄▀▀███  ▄▄█  █ ▄█ ▄  ▄▀▀█  █▄ █ ██    
+    ██▄▀▀█▀ █▀▄█ ▀▄▄▀██ ▀▄█▄▀▄▀▀█   ▀▀▄ ▄▄▀▄▄█▀█▀▀██▄█ █▄ ▀ █ ▄ ▄    
+    █ ▄▀ ▀▀ ▄██▀ ▀██  █  ▀ ▄█▄ █▀█ █    ▀ ▄▄ ▄ █▄▀ ▄█ ▄ ▀▄  ▄ ▀▀▄    
+    ▀▀█▀  ▀ ██▄▀▄▀█▄  ▀ ▀▄▀▀▀ ▄ ▀▀██ ▀ ▀▄▄██▀▀▀▀▀█ ▀▄ ▀ ▀▀██▄▀  ▄    
+    ▀█▄  ▄▀▄█▀▄  ▀█ █▄█ ▀▄▀▀  █▄▀ ▀▀█▀▄ █▀▀▀▀▀ █▄ █ ██▀▀█▀ ▄█ ▄█▄    
+    ▄▄▄▄▀█▀█  ▀██▀▄▄ ▄▀   ▄██▀▀ ▀█▀ ▄ ▀▀   ▄█▀▄██▄██ ▀▀▄ █ █ ▀ ▄█    
+    ▀█▀ ▀▄▀▄▀▄▄█▀█ █▀█▄  ▄█▄█ ▀█ ▀██▄█▀▀ █▀▄▀██ ▄█ █   █ ▀█▀ █ █     
+    ▀   ▄▄▀█▄  ▄  ▀▄█▀ ▀▀▄▄▄▀▄▀▄   ▄▀█▀█▄ █▄▄█▄▀▄▄▀▄██  ▄ ▀ ▄ ▄▀     
+    █▀██▀▀▀▄▀  ▄▀▀ ▄█   █▀▄ █▄ ███▀▄▄██▄▀▄▀▄▄ ▄  ██▄▀▀█ ▀█▀ ▄▄▀ █    
+    ▄▄▄█▄▀▀  █ ▀█▄▀▄▄ ██▀▀ ▄▀▄██ ▀▄█  ▀▄ ▀  █▄ ▄▄▄▀▄  ▀▄ ▀██▄▀ ▄▄    
+    ▀  ▀█▀▀▀█▄ ▀ ▄ ▀▄▄  ▄██ ▀▄█▀█▀▀▀████ ▀▀ ▄█▀▄▀ ▄▀ █▀██▀▀▀█▀▄ ▄    
+     █▀ █ ▀ █▀▄█ ▄ ▄▀█ ▄  ▄▄▀█▄▀█ ▀ █▄ ▄  ▄▀  ▀▀▄ ▀ █▀█▀█ ▀ █▀  █    
+      ▄▀▀▀▀▀█  ██ █▄██▄▄▄ ▄▀██▄▀▀█▀▀▀▄▀▀▄▄▀██▀█▄▄█▀  ▀▀▄█▀▀▀▀█ ▄     
+     ██ ▀ ▀▀▀█▄ █▀▄█ ▀▀ ▀▄▀▄ ▄█▄█  █ ▀▀▄▀████ ▀▀▀▀█▄ █   █▄▄▀▀▄▀     
+    █▄█▀▀ ▀   ▀█ ▄▀▀▀█▄▀ ▄█ ▀▄ █ █▀ ▄▀  ▀▀▄█ ▄▀▄▄ ▀ ▀ ▄▀▀ ▀▀█ ▀▀▀    
+    ▀▀█▀█▄▀ ▀▄▄▀▀▄▄ ▀█▄▀  ▀ ██ ▄█ ▄ ▀▀ ▄▄ ▀ █▀▀▀ █  ▄ ▀▀ ▄ ▀▀▄▀▀█    
+    █▀█ █▄▀▄ █ ▄▀▄█▄▀█▄▄ ▄    ▀▄██▄▄  █▄ ▀▀ ▄▀ ▀█▄▄  █▀  ▀▄█ ▀██▄    
+    █▄▄ ▀▄▀▄▄▄ ▄█▀▄█  ▀ ▀▄ █▀ ▄▀▀▄▀▀█ ▀ █ ▄█▄█ █▀▀ ▀████▀█▀▀▄▀  █    
+    ███▀▄ ▀█▀ ▄▄▄▄ ▀█▄▀█▀ ▀▀██▄█ ▄ ▀ █▀    ▄▀▀▄█ █▀ ▄▀▀▄  ▄ ▀▀ █     
+     ▀█▄▀▀▀▄▄ ▄  █   ▄ █  ▀▄▀█▄ █ ██ █▄▀ ▀█▄   ▀█▀▄█▄▄▀▄██▄▀▀██▀▄    
+     ▀ ▀█ ▀ █▄▀█ ▀▄▀▄▀▄  ▀ █ █▄█▀█ ██▄▀▀▀█▄█ ▀ ▄ ▀ ▄█ █▀▄▄▀▀█   ▀    
+    ▄▄█▀█▀▀▄ █▀▀██  █▀██▄▄▀ ▄  ▄  ██▄▀▀▀█▄ ▄▄  █▄█ ▄  ▀▄█▄ ▄▀▄▀█▄    
+    ▀▀▀▀  ▀ ▄▄██▄ ▄█▄▀ ▄▄▀▄▄  █▄█▀▀▀█ ▄  ▀▀▄ ▀  ▀ █▀▄█▀▄█▀▀▀█▀███    
+    █▀▀▀▀▀█ ██▀▀▀ ▀█▀ █▄  ▄█▀ ▄ █ ▀ █ ▀▄▀▄▄ ▀█  ▄▄▀▄▀▀█▀█ ▀ █▀  ▀    
+    █ ███ █ ▄ ▄██▀▀█ █▀▄ █ ▀██▄ █▀█▀██▀▀▀  █▄▀█ █▄▀▀▀▀▀█▀▀████  ▄    
+    █ ▀▀▀ █ ▀█▄█▄ ▀▀█ ▄▀██▄▀ █▄ ▄ █▀▄▀█ ▀█▄█▀▄▀█ ▀█▄▀█ █▄ ▀▄▀ ▄▀     
+    ▀▀▀▀▀▀▀ ▀▀▀▀  ▀   ▀ ▀   ▀▀▀  ▀▀    ▀▀▀▀▀   ▀  ▀▀▀▀   ▀    ▀▀▀    
+    TOKO CONTOH
+    Rp25.000
+    Mode: Dynamic (12)  •  Fee: Rp0  •  CRC: 22C6 ✓
+    Payload dinamis (214 karakter):
+    00020101021226660017ID.CO.EXAMPLE.WWW0118936000140000012345021200
+    01234567890303UMI51440014ID.CO.QRIS.WWW0215ID10200123456780303UMI
+    5204581253033605405250005802ID5911TOKO CONTOH6007JAKARTA610510110
+    62070703A01630422C6
+    File: hasil/qris-toko-contoh-25000.png  (tanpa logo)
+          hasil/qris-toko-contoh-25000.svg  (tanpa logo)
+
+$ qris-go-dinamis saved
+┌────┬────────────────┬───────────────┬──────────┬────────┬───────────┐
+│ No │ Nama Simpan    │ Merchant      │ Kota     │ Mode   │ Disimpan  │
+├────┼────────────────┼───────────────┼──────────┼────────┼───────────┤
+│ 1  │ TOKO CONTOH    │ TOKO CONTOH   │ JAKARTA  │ Static │ 29 Nov 26 │
+│ 2  │ WARUNG BUDI    │ Warung Budi   │ Bandung  │ Static │ 28 Nov 26 │
+│ 3  │ TOKO KELONTONG │ Toko Kelontong│ Jakarta  │ Static │ 27 Nov 26 │
+└────┴────────────────┴───────────────┴──────────┴────────┴───────────┘
+  [1] Pakai  [2] Hapus  [0] Kembali
+  > 2  →  pilih No. 3
+  [?] Hapus "TOKO KELONTONG"? [y/N] y
+  [✓] "TOKO KELONTONG" dihapus.
+
+  Catatan: di terminal cukup QRIS-nya saja — tanpa logo/kartu.
+  Logo hanya untuk file PNG/SVG (web & --logo). Data hanya
+  tersimpan lokal di data/saved-qris.json, tidak dikirim
+  ke server. Payload di atas SINTETIS (TOKO CONTOH), bukan
+  QRIS asli — tidak bisa dipakai bayar.

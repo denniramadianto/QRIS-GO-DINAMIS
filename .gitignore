@@ -1,0 +1,11 @@
+# Binary hasil build
+qris-go-dinamis
+qris-go-dinamis.exe
+*.exe
+
+# Data tersimpan — SENSITIF (berisi PAN/NMID), JANGAN PERNAH di-commit
+data/
+hasil/
+
+# Go
+*.test

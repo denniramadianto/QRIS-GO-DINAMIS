@@ -1,0 +1,2 @@
+QRIS-GO-DINAMIS — Preview MOBILE portrait 420px, 1 kolom.
+01 Baca: tab vertikal, tombol penuh. 02 Lihat: label di atas nilai. 02b Ubah: form 1 kolom. 03 Hasil: QR 240px tengah, nominal besar, tombol penuh. 04 Tersimpan: kartu per QRIS + cari + Export/Import JSON. 05 Cetak: contoh A6 + Export PDF.
