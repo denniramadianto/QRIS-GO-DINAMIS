@@ -156,5 +156,38 @@ func printHeader() {
 	}
 }
 
+// --- Output saat mode raw (menu panah) ----------------------------------
+// term.MakeRaw mematikan OPOST/ONLCR, jadi "\n" biasa hanya turun satu
+// baris TANPA kembali ke kolom 0 — menu jadi tangga diagonal. Bug ini
+// dilaporkan user 29 Nov 11:15 WIB dan terbukti sudah ada sejak build
+// pertama: versi lama (pra-2444e70) juga staircase di emulator terminal,
+// hanya tersamarkan karena baris-baris panjangnya wrap di tepi kanan.
+// Semua output yang dicetak selama terminal masih raw WAJIB memakai
+// "\r\n". Helper di bawah ini satu-satunya jalan untuk itu.
+
+// crlf menormalisasi line ending s menjadi "\r\n" (tanpa menggandakan
+// "\r" yang sudah ada).
+func crlf(s string) string {
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	return strings.ReplaceAll(s, "\n", "\r\n")
+}
+
+// rawPrint menulis s ke stdout dengan line ending "\r\n".
+// Hanya untuk dipakai selama terminal dalam mode raw.
+func rawPrint(s string) {
+	fmt.Fprint(os.Stdout, crlf(s))
+}
+
+// rawPrintln menulis s + baris baru ("\r\n") ke stdout (mode raw).
+func rawPrintln(s string) {
+	rawPrint(s + "\n")
+}
+
+// crlfJoin menggabungkan baris-baris dengan "\r\n" (plus baris baru di
+// akhir) — format yang benar untuk output saat mode raw.
+func crlfJoin(lines []string) string {
+	return strings.Join(lines, "\r\n") + "\r\n"
+}
+
 // qrTextFits melaporkan apakah QR teks muat di lebar terminal w.
 func qrTextFits(w int) bool { return w >= qrTextMinWidth }

@@ -68,16 +68,21 @@ Jalankan tanpa argumen apa pun:
 Muncul menu seperti ini:
 
 ```
-QRIS-GO-DINAMIS
-> 1. Baca QRIS Baru
-  2. Buat QRIS Dinamis
-  3. QRIS Tersimpan
-  4. Cetak / Standee
-  5. Export / Import
-  6. Web Lokal
-  7. Keluar
+╔════════════════════════════════════════════════╗
+║ QRIS-GO-DINAMIS  •  CLI v1.0  •  Go            ║
+║ Static → Dynamic  •  web: localhost:8080       ║
+║ Termux / Windows / Linux / Mac                 ║
+╚════════════════════════════════════════════════╝
+  > 1. Baca QRIS Baru
+    2. Buat QRIS Dinamis
+    3. QRIS Tersimpan
+    4. Cetak / Standee
+    5. Export / Import
+    6. Web Lokal
+    7. Keluar
     tempel payload / file gambar
 ↑↓ pilih • Enter buka
+1-7 loncat • q keluar
 ```
 
 Pilih dengan **panah ↑ ↓ lalu Enter**, atau **ketik angka 1–7 + Enter**.

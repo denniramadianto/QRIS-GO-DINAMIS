@@ -82,24 +82,34 @@ func menuLineW(sel bool, i int, w int) string {
 func menuLine(sel bool, i int) string { return menuLineW(sel, i, termWidth()) }
 
 // menuDraw menggambar menu pendek + 1 baris deskripsi item terpilih.
+// HANYA boleh dipanggil selama terminal masih dalam mode raw:
+// semua baris memakai "\r\n" (lihat rawPrint di width.go), karena "\n"
+// biasa di mode raw tidak kembali ke kolom 0 dan menu jadi tangga
+// diagonal. Header kotak ikut digambar di sini (headerLines), karena
+// draw() membersihkan layar (\033[2J) — kotak yang dicetak RunMenu
+// sebelum MakeRaw akan terhapus bila tidak digambar ulang.
 func menuDraw(sel int) {
-	w := termWidth()
-	fmt.Println(trunc("QRIS-GO-DINAMIS", w))
-	for i := range menuLabels {
-		fmt.Println(menuLineW(i == sel, i, w))
-	}
-	if d := menuDescs[sel]; d != "" {
-		fmt.Println(trunc("    "+d, w))
-	}
-	fmt.Println(trunc("↑↓ pilih • Enter buka", w))
-	fmt.Println(trunc("1-7 loncat • q keluar", w))
+	rawPrint(drawMenuString(sel, termWidth()))
 }
 
-// menuText mengembalikan seluruh tampilan menu (tanpa escape/clear)
-// untuk lebar w — dipakai test lebar sempit.
+// menuScreen mengembalikan seluruh layar menu (header kotak + isi menu)
+// sebagai baris-baris teks untuk lebar w.
+func menuScreen(sel, w int) []string {
+	lines := headerLines(w)
+	return append(lines, menuText(sel, w)...)
+}
+
+// drawMenuString mengembalikan byte yang harus ditulis ke terminal saat
+// mode raw aktif: clear screen + tiap baris diakhiri "\r\n".
+// Dipisah dari draw() supaya render-nya bisa diuji tanpa terminal.
+func drawMenuString(sel, w int) string {
+	return "\033[H\033[2J" + crlfJoin(menuScreen(sel, w))
+}
+
+// menuText mengembalikan isi menu (tanpa header kotak, tanpa escape /
+// clear) untuk lebar w — dipakai test lebar sempit dan menuScreen.
 func menuText(sel, w int) []string {
 	var out []string
-	out = append(out, trunc("QRIS-GO-DINAMIS", w))
 	for i := range menuLabels {
 		out = append(out, menuLineW(i == sel, i, w))
 	}
@@ -133,6 +143,10 @@ func (c *CLI) selectMenu() (int, error) {
 		return n - 1, nil
 	}
 	// TTY: raw mode arrow navigation.
+	// SEMUA output selama raw aktif harus lewat menuDraw (pakai "\r\n"):
+	// jangan ada fmt.Println di sini — "\n" biasa di mode raw tidak
+	// kembali ke kolom 0 dan menu jadi tangga diagonal. Pesan keluar
+	// ("Sampai jumpa." dsb.) dicetak SETELAH term.Restore, di mode cooked.
 	sel := 0
 	oldState, err := term.MakeRaw(int(os.Stdin.Fd()))
 	if err != nil {
@@ -140,7 +154,6 @@ func (c *CLI) selectMenu() (int, error) {
 	}
 	defer term.Restore(int(os.Stdin.Fd()), oldState)
 	draw := func() {
-		fmt.Print("\033[H\033[2J")
 		menuDraw(sel)
 	}
 	draw()
